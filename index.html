@@ -534,6 +534,22 @@
     }
 
     /* Empty State */
+    .more-options { position: relative; display: inline-block; }
+    .more-options > summary { list-style: none; cursor: pointer; }
+    .more-options > summary::-webkit-details-marker { display: none; }
+    .more-options-menu {
+      position: absolute; right: 0; top: calc(100% + 6px); z-index: 50;
+      display: flex; flex-direction: column; gap: 6px; padding: 8px;
+      background: var(--bg-card, #151a24); border: 1px solid var(--border-color, #2a3140);
+      border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); min-width: 220px;
+    }
+    .more-options-menu .btn { justify-content: flex-start; width: 100%; }
+    .empty-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; }
+    .empty-actions .btn-play-hero { font-size: 1rem; }
+    .empty-actions details { font-size: 0.85rem; color: var(--text-secondary); }
+    .empty-actions details summary { cursor: pointer; }
+    .empty-actions .empty-secondary { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+
     .empty-state {
       text-align: center;
       padding: 80px 20px;
@@ -1258,6 +1274,16 @@
         <input type="search" id="search-input" class="search-input" placeholder="Filter titles..." aria-label="Filter titles" />
       </div>
 
+      <button type="button" id="refresh-library-btn" class="btn btn-accent" title="Scan the USB stick, update posters and catalog.js">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+        </svg>
+        <span>Refresh library</span>
+      </button>
+
+      <details class="more-options" id="more-options">
+        <summary class="btn btn-secondary">More options</summary>
+        <div class="more-options-menu">
       <button type="button" id="scan-usb-btn" class="btn btn-accent" title="Select your USB movies/ folder (merges with existing library)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
@@ -1279,12 +1305,8 @@
         <span>Select Files (Android)</span>
       </button>
 
-      <button type="button" id="refresh-library-btn" class="btn btn-accent" title="Scan the USB stick, update posters and catalog.js">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
-        </svg>
-        <span>Refresh library</span>
-      </button>
+        </div>
+      </details>
 
       <button type="button" id="reconnect-stick-btn" class="btn btn-secondary" style="display:none;" title="Allow access to the remembered USB stick">
         <span>Reconnect stick</span>
@@ -1322,7 +1344,7 @@
   <div class="status-strip">
     <div class="status-left">
       <span id="source-dot" class="status-dot empty"></span>
-      <span id="source-label">Library empty — open index.html from the USB stick with catalog.js, or use Add Movies Folder</span>
+      <span id="source-label">Library empty — open index.html from the USB stick with catalog.js, or choose your MovieStick folder</span>
     </div>
     <div class="kbd-hints">
       <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
@@ -1341,6 +1363,20 @@
       <h3 id="empty-title">No matching movies found</h3>
       <p id="empty-text">Try clearing your search filter, switching tabs, or selecting your USB movie directory.</p>
       <button type="button" id="reset-filter-btn" class="btn btn-secondary">Show All Movies</button>
+      <div class="empty-actions" id="empty-actions" style="display: none;">
+        <button type="button" id="choose-stick-btn" class="btn-play-hero">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Choose your MovieStick folder</span>
+        </button>
+        <p style="font-size: 0.82rem;">Pick the stick's top folder, the one that holds <code>Movies/</code> and <code>posters/</code>. Movies, posters and subtitles are found in one step.</p>
+        <details>
+          <summary>Other ways to add movies</summary>
+          <div class="empty-secondary">
+            <button type="button" class="btn btn-secondary" data-empty-action="movies">Add Movies Folder</button>
+            <button type="button" class="btn btn-secondary" data-empty-action="files">Select Files</button>
+          </div>
+        </details>
+      </div>
     </div>
   </main>
 
@@ -1948,6 +1984,10 @@ window.MOVIE_CATALOG = [
       }
 
       // Strip release tags, codecs, rip sources, and subtitle/poster suffixes for cross-folder pairing
+      function libParseLabelSafe(label) {
+        try { return libParseLabel(label); } catch (e) { return null; }
+      }
+
       function getNormalizedBaseKey(filename) {
         let stem = filename.replace(/\.[^/.]+$/, '').toLowerCase().trim();
         stem = stem
@@ -2030,7 +2070,7 @@ window.MOVIE_CATALOG = [
         if (state.movies.length === 0 && state.sourceMode !== 'directory') {
           els.sourceLabel.textContent = labelOverride
             ? `${labelOverride} — library empty`
-            : 'Library empty — open index.html from the USB stick with catalog.js, or use Refresh library / Add Movies Folder';
+            : 'Library empty — open index.html from the USB stick with catalog.js, or choose your MovieStick folder';
           els.sourceDot.className = 'status-dot empty';
           return;
         }
@@ -2107,8 +2147,107 @@ window.MOVIE_CATALOG = [
         });
         const firstRel = files[0].webkitRelativePath || '';
         const rootName = firstRel.includes('/') ? firstRel.split('/')[0] : (mode === 'posters' ? 'posters/' : 'movies/');
-        mergeScannedFiles(wrapped, rootName, mode);
+        if (fallbackScanIsRoot || mode === 'root') scanRootFiles(wrapped, rootName);
+        else mergeScannedFiles(wrapped, rootName, mode);
+        fallbackScanIsRoot = false;
         e.target.value = '';
+      }
+
+      // Build the library from a webkitdirectory pick of the stick root (or of Movies/), like Refresh library but without writing catalog.js.
+      async function scanRootFiles(entries, rootName) {
+        const videoExts = ['.mp4', '.mkv', '.webm', '.m4v', '.mov'];
+        const parts = (e) => String(e.relPath || e.file.name).replace(/\\/g, '/').split('/').filter(Boolean);
+        const rootIsMovies = rootName.toLowerCase() === 'movies';
+        const groups = new Map();
+        for (const e of entries) {
+          if (!videoExts.some((ext) => e.file.name.toLowerCase().endsWith(ext))) continue;
+          const p = parts(e);
+          const inner = p[0] === rootName ? p.slice(1) : p;
+          let label = '';
+          if (rootIsMovies) {
+            if (inner.length === 2) label = inner[0];
+            else if (inner.length === 1) label = inner[0].replace(/\.[^/.]+$/, '');
+            else continue;
+          } else if (inner.length >= 2 && inner[0].toLowerCase() === 'movies') {
+            if (inner.length === 3) label = inner[1];
+            else if (inner.length === 2) label = inner[1].replace(/\.[^/.]+$/, '');
+            else continue;
+          } else if (inner.length === 1) {
+            label = inner[0].replace(/\.[^/.]+$/, '');
+          } else continue;
+          if (!groups.has(label)) groups.set(label, []);
+          groups.get(label).push(e);
+        }
+        if (groups.size === 0) {
+          showToast("No movies found. Pick the stick's top folder, the one that holds Movies/.");
+          return;
+        }
+        const images = entries.filter((e) => /\.(jpe?g|png|webp)$/i.test(e.file.name));
+        const subs = entries.filter((e) => /\.(srt|vtt)$/i.test(e.file.name));
+        const findPoster = (label, vids) => {
+          const hits = images.filter((im) => {
+            const p = parts(im);
+            return p.length >= 2 && p[p.length - 2].toLowerCase() === 'posters' && im.file.name.replace(/\.[^/.]+$/, '').toLowerCase() === label.toLowerCase();
+          });
+          if (hits.length) return hits[0];
+          const inFolder = vids.some((v) => parts(v).slice(-2, -1)[0] === label);
+          if (!inFolder) return null;
+          for (const want of ['poster.jpeg', 'poster.jpg', 'poster.png', 'poster.webp', 'folder.jpg', 'folder.jpeg', 'folder.png']) {
+            const hit = images.find((im) => im.file.name.toLowerCase() === want && parts(im).slice(-2, -1)[0] === label);
+            if (hit) return hit;
+          }
+          return null;
+        };
+        const movies = [];
+        for (const [label, vids] of groups) {
+          vids.sort((a, b) => (a.file.name.toLowerCase().endsWith('.mp4') ? 0 : 1) - (b.file.name.toLowerCase().endsWith('.mp4') ? 0 : 1) || b.file.size - a.file.size);
+          const vid = vids[0];
+          const parsed = libParseLabelSafe(label) || { title: label, year: '' };
+          const poster = findPoster(label, vids);
+          const folderOf = (e) => parts(e).slice(-2, -1)[0] || '';
+          const stem = vid.file.name.replace(/\.[^/.]+$/, '').toLowerCase();
+          const candidates = subs.filter((sx) => folderOf(sx) === label || (parts(sx).length >= 3 && parts(sx).slice(-3, -2)[0] === label));
+          let best = null;
+          let bestCues = -1;
+          for (const sx of candidates) {
+            const n = sx.file.name.toLowerCase();
+            if (/portuguese|spanish|french|german|\.(pt|es|fr|de)\./.test(n) || n.includes('forced')) continue;
+            let cues = 0;
+            try { cues = ((await sx.file.text()).match(/-->/g) || []).length; } catch (err) { cues = 0; }
+            const sibling = n.replace(/\.[^/.]+$/, '') === stem ? 0.5 : 0;
+            if (cues + sibling > bestCues) { bestCues = cues + sibling; best = sx; }
+          }
+          let posterUrl = '';
+          if (poster) {
+            posterUrl = URL.createObjectURL(poster.file);
+            state.activeObjectUrls.push(posterUrl);
+          }
+          movies.push({
+            id: vid.relPath || vid.file.name,
+            title: parsed.title || label,
+            year: String(parsed.year || ''),
+            runtime: '',
+            quality: 'HD',
+            synopsis: 'Local file on this drive (' + vid.file.name + ').',
+            posterUrl,
+            videoFile: vid.file,
+            videoUrl: '',
+            subtitleFile: best ? best.file : null,
+            subtitleUrl: '',
+            subtitleName: best ? best.file.name : '',
+            trailerKey: '',
+            isDemo: false
+          });
+        }
+        movies.sort((a, b) => a.title.localeCompare(b.title));
+        state.movies = movies;
+        state.sourceMode = 'directory';
+        state.focusedIndex = 0;
+        updateSourceStatus(rootName);
+        refreshView();
+        const withPosters = movies.filter((m) => m.posterUrl).length;
+        const withSubs = movies.filter((m) => m.subtitleFile).length;
+        showToast('Loaded ' + movies.length + ' movies, ' + withPosters + ' posters, ' + withSubs + ' with subtitles' + (rootIsMovies ? ". Pick the stick's top folder (MovieStick) to include posters." : ''));
       }
 
       function handleAndroidFilesInput(e) {
@@ -2171,6 +2310,46 @@ window.MOVIE_CATALOG = [
         const subs = entries.filter((e) => subExts.some((ext) => e.file.name.toLowerCase().endsWith(ext)));
         const jsonFiles = entries.filter((e) => e.file.name.toLowerCase().endsWith('.json'));
 
+
+        // Folder-based poster lookup (stick layout: posters/<movie folder name>.jpg|.jpeg|.png|.webp,
+        // or a legacy poster.jpeg / poster.jpg / folder.jpg inside the movie folder).
+        const relParts = (e) => String(e.relPath || e.file.name).replace(/\\/g, '/').split('/').filter(Boolean);
+        const stemOf = (n) => n.replace(/\.[^/.]+$/, '').toLowerCase();
+        const postersByFolder = new Map();
+        const legacyByFolder = new Map();
+        let sawPostersDir = false;
+        images.forEach((img) => {
+          const parts = relParts(img);
+          const parent = parts.length >= 2 ? parts[parts.length - 2].toLowerCase() : '';
+          if (parts.slice(0, -1).some((p) => p.toLowerCase() === 'posters')) {
+            sawPostersDir = true;
+            if (parent !== 'posters') return;
+            const key = stemOf(img.file.name);
+            if (!postersByFolder.has(key)) postersByFolder.set(key, img);
+          } else if (parts.length >= 3 && /^(poster|folder)\.(jpe?g|png|webp)$/i.test(img.file.name)) {
+            if (!legacyByFolder.has(parent)) legacyByFolder.set(parent, img);
+          }
+        });
+        const objectUrlFor = (entry) => {
+          if (!entry._url) {
+            entry._url = URL.createObjectURL(entry.file);
+            state.activeObjectUrls.push(entry._url);
+          }
+          return entry._url;
+        };
+        const folderPosterFor = (vid) => {
+          const parts = relParts(vid);
+          if (parts.length < 2) return '';
+          const folder = parts[parts.length - 2];
+          if (folder.toLowerCase() === 'movies') return '';
+          const hit = postersByFolder.get(folder.toLowerCase()) || legacyByFolder.get(folder.toLowerCase());
+          return hit ? objectUrlFor(hit) : '';
+        };
+        const pickedRootName = String(folderLabel || '').replace(/\/$/, '');
+        const pickedMoviesItself = pickedRootName.toLowerCase() === 'movies' ||
+          (videos.length > 0 && !sawPostersDir && entries.some((e) => relParts(e).length >= 2) &&
+            !entries.some((e) => relParts(e).slice(0, -1).some((p) => p.toLowerCase() === 'movies')));
+        const MOVIES_HINT = " Pick the stick's top folder (MovieStick) to include posters.";
 
         // Index posters into cross-folder lookup map
         images.forEach((img) => {
@@ -2271,20 +2450,34 @@ window.MOVIE_CATALOG = [
               catalogMatch.subtitleFile = pickedSub;
               catalogMatch.subtitleName = pickedSub.name;
             }
+            const folderPoster = folderPosterFor(vid);
             const pickedPoster = state.posterIndex.get(getNormalizedBaseKey(catalogMatch.title || '')) || null;
-            if (pickedPoster && pickedPoster.url) catalogMatch.posterUrl = pickedPoster.url;
+            if (folderPoster) catalogMatch.posterUrl = folderPoster;
+            else if (pickedPoster && pickedPoster.url) catalogMatch.posterUrl = pickedPoster.url;
+            else if (!catalogMatch.posterUrl) {
+              const byTitle = findCrossFolderPoster(getNormalizedBaseKey(catalogMatch.title || ''));
+              if (byTitle) catalogMatch.posterUrl = byTitle;
+            }
             continue;
           }
           const baseKey = getNormalizedBaseKey(vid.file.name);
           const parsed = cleanFilenameTitle(vid.file.name);
           const sidecar = sidecarByKey.get(baseKey) || null;
-          const title = (sidecar && sidecar.title) || parsed.title;
-          const year = (sidecar && sidecar.year) || parsed.year;
+          let title = (sidecar && sidecar.title) || parsed.title;
+          let year = (sidecar && sidecar.year) || parsed.year;
           const mergeKey = year ? `${baseKey}::${year}` : baseKey;
 
           const extLabel = vid.file.name.split('.').pop().toUpperCase();
           const sizeGb = (vid.file.size / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
-          const posterUrl = findCrossFolderPoster(baseKey);
+          const folderParts = relParts(vid);
+          const folderName = folderParts.length >= 3 || (folderParts.length === 2 && folderParts[0].toLowerCase() !== 'movies' && pickedRootName.toLowerCase() === 'movies')
+            ? folderParts[folderParts.length - 2] : '';
+          const folderParsed = folderName ? libParseLabelSafe(folderName) : null;
+          if (folderParsed && !(sidecar && sidecar.title)) {
+            title = folderParsed.title || title;
+            year = folderParsed.year || year;
+          }
+          const posterUrl = folderPosterFor(vid) || findCrossFolderPoster(baseKey) || (folderName ? findCrossFolderPoster(getNormalizedBaseKey(folderName)) : '');
           const sub = findCrossFolderSubtitle(baseKey);
 
           const record = {
@@ -2314,9 +2507,10 @@ window.MOVIE_CATALOG = [
 
         const counts = getLibraryCounts();
         showToast(
-          mode === 'posters'
+          (mode === 'posters'
             ? `Paired ${images.length} posters • Library: ${counts.movies} movies, ${counts.posters} posters, ${counts.subtitles} subtitles`
-            : `Merged ${videos.length} videos, ${images.length} posters, ${subs.length} subtitles • Total: ${counts.movies} movies`
+            : `Merged ${videos.length} videos, ${images.length} posters, ${subs.length} subtitles • Total: ${counts.movies} movies`)
+          + (pickedMoviesItself && mode !== 'posters' ? '.' + MOVIES_HINT : '')
         );
       }
 
@@ -2452,9 +2646,11 @@ window.MOVIE_CATALOG = [
         const title = document.getElementById('empty-title');
         const text = document.getElementById('empty-text');
         if (!title || !text) return;
+        const actions = document.getElementById('empty-actions');
+        if (actions) actions.style.display = state.movies.length === 0 ? 'flex' : 'none';
         if (state.movies.length === 0) {
           title.textContent = 'Your library is empty';
-          text.textContent = 'Open index.html from the USB stick (next to catalog.js), or use Refresh library to scan the stick, or add movies with Add Movies Folder / Select Files.';
+          text.textContent = 'Open index.html from the USB stick (next to catalog.js), or choose your MovieStick folder below.';
           els.resetFilterBtn.style.display = 'none';
         } else {
           title.textContent = 'No matching movies found';
@@ -2918,6 +3114,29 @@ window.MOVIE_CATALOG = [
         renderPosterDeck();
       });
 
+      const chooseStickBtn = document.getElementById('choose-stick-btn');
+      if (chooseStickBtn) chooseStickBtn.addEventListener('click', () => chooseStickOrScan());
+      document.querySelectorAll('[data-empty-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.getAttribute('data-empty-action') === 'files') els.androidFilesInput.click();
+          else openUsbDirectoryPicker('movies');
+        });
+      });
+      document.addEventListener('click', (e) => {
+        const more = document.getElementById('more-options');
+        if (more && more.open && !more.contains(e.target)) more.open = false;
+      });
+
+      // One step: full refresh of the stick root. Without showDirectoryPicker, the folder input on the root covers Movies/ and posters/.
+      async function chooseStickOrScan() {
+        if (fsAccessSupported()) {
+          await refreshLibrary();
+          return;
+        }
+        fallbackScanIsRoot = true;
+        els.fallbackDirInput.click();
+      }
+
       els.scanUsbBtn.addEventListener('click', () => openUsbDirectoryPicker('movies'));
       els.scanPostersBtn.addEventListener('click', () => openUsbDirectoryPicker('posters'));
       els.selectFilesBtn.addEventListener('click', () => els.androidFilesInput.click());
@@ -3343,9 +3562,48 @@ window.MOVIE_CATALOG = [
         return feature[0].handle;
       }
 
-      async function libDiscover(root) {
+      // True when the chosen folder looks like Movies/ itself (movie folders or videos directly inside, no Movies/ child).
+      async function libLooksLikeMoviesFolder(root) {
+        if ((root.name || '').toLowerCase() === 'movies') return true;
+        if (await libFindChildDir(root, ['Movies'])) return false;
+        for (const entry of await libList(root)) {
+          if (entry.name.startsWith('.')) continue;
+          if (entry.kind === 'file' && LIB_VIDEO_EXTS.includes(libExt(entry.name))) return true;
+          if (entry.kind === 'directory' && !LIB_SKIP_DIRS.has(entry.name.toLowerCase()) && (await libPickVideo(entry))) return true;
+        }
+        return false;
+      }
+
+      const LIB_POSTER_EXTS = ['.jpg', '.jpeg', '.png', '.webp'];
+      const LIB_LEGACY_POSTERS = ['poster.jpeg', 'poster.jpg', 'poster.png', 'poster.webp', 'folder.jpg', 'folder.jpeg', 'folder.png'];
+
+      // Find posters/<folder name>.<ext>, case-insensitive, any common image extension.
+      async function libFindPosterInDir(posterDir, label) {
+        if (!posterDir) return null;
+        const want = label.toLowerCase();
+        const hits = (await libList(posterDir)).filter((e) => {
+          if (e.kind !== 'file') return false;
+          const ext = libExt(e.name);
+          return LIB_POSTER_EXTS.includes(ext) && e.name.slice(0, e.name.length - ext.length).toLowerCase() === want;
+        });
+        hits.sort((a, b) => LIB_POSTER_EXTS.indexOf(libExt(a.name)) - LIB_POSTER_EXTS.indexOf(libExt(b.name)));
+        return hits[0] || null;
+      }
+
+      // Legacy layout: poster.jpeg / poster.jpg / folder.jpg inside the movie folder.
+      async function libFindLegacyPoster(item) {
+        if (!item.dir || item.dir === item.rootDir) return null;
+        const entries = await libList(item.dir);
+        for (const want of LIB_LEGACY_POSTERS) {
+          const hit = entries.find((e) => e.kind === 'file' && e.name.toLowerCase() === want);
+          if (hit) return hit;
+        }
+        return null;
+      }
+
+      async function libDiscover(root, rootIsMovies) {
         const found = [];
-        const moviesDir = await libFindChildDir(root, ['Movies']);
+        const moviesDir = rootIsMovies ? root : await libFindChildDir(root, ['Movies']);
         if (moviesDir) {
           const entries = (await libList(moviesDir)).sort((a, b) => a.name.localeCompare(b.name));
           for (const entry of entries) {
@@ -3353,9 +3611,9 @@ window.MOVIE_CATALOG = [
             if (entry.kind === 'directory') {
               const video = await libPickVideo(entry);
               if (!video) continue;
-              found.push({ label: entry.name, video, dir: entry, inMoviesFolder: true });
+              found.push({ label: entry.name, video, dir: entry, inMoviesFolder: true, rootDir: root });
             } else if (LIB_VIDEO_EXTS.includes(libExt(entry.name))) {
-              found.push({ label: entry.name.replace(/\.[^/.]+$/, ''), video: entry, dir: moviesDir, inMoviesFolder: false });
+              found.push({ label: entry.name.replace(/\.[^/.]+$/, ''), video: entry, dir: moviesDir, inMoviesFolder: false, rootDir: root });
             }
           }
         }
@@ -3363,7 +3621,7 @@ window.MOVIE_CATALOG = [
         for (const entry of rootEntries) {
           if (entry.name.startsWith('.') || entry.kind !== 'file') continue;
           if (LIB_VIDEO_EXTS.includes(libExt(entry.name))) {
-            found.push({ label: entry.name.replace(/\.[^/.]+$/, ''), video: entry, dir: root, inMoviesFolder: false });
+            if (!rootIsMovies) found.push({ label: entry.name.replace(/\.[^/.]+$/, ''), video: entry, dir: root, inMoviesFolder: false, rootDir: root });
           }
         }
         return found;
@@ -3669,14 +3927,17 @@ window.MOVIE_CATALOG = [
         };
       }
 
+      // Conservative: image files in posters/ are never deleted (they may be the user's own posters).
+      // Only cached metadata (<folder>.json, written by this app) is removed, and only when its movie folder is gone.
       async function pruneOrphanPosters(posterDir, labels) {
         let removed = 0;
+        const lower = new Set(Array.from(labels).map((l) => l.toLowerCase()));
         for (const entry of await libList(posterDir)) {
           if (entry.kind !== 'file') continue;
           const ext = libExt(entry.name);
-          if (!['.jpg', '.jpeg', '.png', '.webp', '.json'].includes(ext)) continue;
+          if (ext !== '.json') continue;
           const stem = entry.name.slice(0, entry.name.length - ext.length);
-          if (labels.has(stem)) continue;
+          if (lower.has(stem.toLowerCase())) continue;
           try {
             await posterDir.removeEntry(entry.name);
             removed++;
@@ -3686,10 +3947,13 @@ window.MOVIE_CATALOG = [
       }
 
       let refreshRunning = false;
+      let fallbackScanIsRoot = false;
 
       async function chooseStickRoot() {
         if (!fsAccessSupported()) {
-          showToast('This browser cannot open folders for writing. Use Chrome or Edge, or use Add Movies Folder.');
+          // Browsers without showDirectoryPicker: one folder pick of the stick root covers Movies/ and posters/.
+          fallbackScanIsRoot = true;
+          els.fallbackDirInput.click();
           return null;
         }
         if (stick.handle) {
@@ -3711,7 +3975,15 @@ window.MOVIE_CATALOG = [
         if ((await queryStickPermission(handle, true)) !== 'granted') {
           const ok = await requestStickPermission(handle, true);
           if (!ok) {
-            showToast('Write permission is needed to save catalog.js on the stick');
+            if ((await queryStickPermission(handle, false)) === 'granted' || await requestStickPermission(handle, false)) {
+              stick.handle = handle;
+              stick.readable = true;
+              stick.writable = false;
+              try { await idbSet('stickRoot', handle); } catch (e) { /* not persisted */ }
+              showToast('Read-only access: the library loads, but catalog.js cannot be saved');
+              return handle;
+            }
+            showToast('Folder access was not granted');
             return null;
           }
         }
@@ -3735,15 +4007,21 @@ window.MOVIE_CATALOG = [
         ui.modal.classList.add('open');
         const settings = loadSettings();
         try {
-          const moviesDir = await libFindChildDir(root, ['Movies']);
-          const items = await libDiscover(root);
+          const rootIsMovies = await libLooksLikeMoviesFolder(root);
+          const moviesDir = rootIsMovies ? root : await libFindChildDir(root, ['Movies']);
+          const items = await libDiscover(root, rootIsMovies);
           if (!moviesDir && items.length === 0) {
             ui.summary.textContent = 'No Movies/ folder found. Choose the top folder of the stick, the one that contains Movies/.';
             ui.summary.classList.add('is-error');
             return;
           }
           const cleaned = await libCleanSubtitleTags(root, items);
-          const posterDir = await root.getDirectoryHandle('posters', { create: true });
+          let posterDir = rootIsMovies ? null : await libFindChildDir(root, ['posters', 'Posters']);
+          if (!posterDir && !rootIsMovies && stick.writable) {
+            try { posterDir = await root.getDirectoryHandle('posters', { create: true }); } catch (e) { posterDir = null; }
+          }
+          const posterDirName = posterDir ? posterDir.name : 'posters';
+          if (rootIsMovies) ui.summary.textContent = 'Scanning ' + (root.name || 'Movies') + '…';
           const records = [];
           let postersSaved = 0;
           let subsFound = 0;
@@ -3758,15 +4036,25 @@ window.MOVIE_CATALOG = [
               const metaName = item.label + '.json';
               const posterName = item.label + '.jpg';
               let meta = null;
-              const metaHandle = await libGetFile(posterDir, metaName);
+              const metaHandle = posterDir ? await libGetFile(posterDir, metaName) : null;
               if (metaHandle) {
                 try { meta = JSON.parse(await libReadText(metaHandle)); } catch (e) { meta = null; }
               }
-              let posterHandle = await libGetFile(posterDir, posterName);
+              let posterHandle = await libFindPosterInDir(posterDir, item.label);
+              if (!posterHandle && posterDir) posterHandle = await libGetFile(posterDir, posterName);
+              let posterRel = posterHandle ? posterDirName + '/' + posterHandle.name : '';
+              if (!posterHandle) {
+                const legacy = await libFindLegacyPoster(item);
+                if (legacy) {
+                  posterHandle = legacy;
+                  posterRel = (rootIsMovies ? '' : 'Movies/') + item.label + '/' + legacy.name;
+                  notes.push('poster from movie folder');
+                }
+              }
               const isReleaseFolder = Boolean(year && LIB_FOLDER_YEAR.test(item.label));
               const onlineOk = libLooksLikeRelease(item) && isReleaseFolder;
 
-              if (onlineOk && settings.tmdbEnabled && (!meta || !posterHandle)) {
+              if (onlineOk && settings.tmdbEnabled && posterDir && (!meta || !posterHandle)) {
                 if (!settings.tmdbKey) {
                   notes.push('TMDb skipped (no key)');
                 } else {
@@ -3780,6 +4068,7 @@ window.MOVIE_CATALOG = [
                         if (img.ok) {
                           await libWriteFile(posterDir, posterName, await img.blob());
                           posterHandle = await libGetFile(posterDir, posterName);
+                          if (posterHandle) posterRel = posterDirName + '/' + posterHandle.name;
                         }
                       }
                     } else {
@@ -3792,7 +4081,7 @@ window.MOVIE_CATALOG = [
               } else if (!libLooksLikeRelease(item)) {
                 notes.push('home video: no online lookup');
               }
-              if (onlineOk && settings.tmdbEnabled && settings.tmdbKey && meta && meta.tmdb_id && typeof meta.trailerKey !== 'string' && stick.writable) {
+              if (onlineOk && settings.tmdbEnabled && settings.tmdbKey && meta && meta.tmdb_id && typeof meta.trailerKey !== "string" && stick.writable && posterDir) {
                 // Metadata cached before trailers were supported: add the trailer id.
                 try {
                   meta = Object.assign({}, meta, { trailerKey: await tmdbTrailerKey(meta.tmdb_id, settings.tmdbKey) });
@@ -3846,7 +4135,7 @@ window.MOVIE_CATALOG = [
                 quality: libQuality(item.label, item.video.name),
                 synopsis,
                 videoUrl: libUrlPath(videoRel),
-                posterUrl: posterHandle ? libUrlPath('posters/' + posterName) : '',
+                posterUrl: posterHandle ? libUrlPath(posterRel) : '',
                 subtitleUrl: subRel ? libUrlPath(subRel) : '',
                 subtitleName: subName,
                 trailerKey: (meta && typeof meta.trailerKey === 'string') ? meta.trailerKey : '',
@@ -3868,8 +4157,13 @@ window.MOVIE_CATALOG = [
           });
           let payload = JSON.stringify(publicRecords, null, 2).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
           const body = '/* Generated by USB Cinema Refresh library. index.html reads window.MOVIE_CATALOG from this file. */\nwindow.MOVIE_CATALOG = ' + payload + ';\n';
-          await libWriteFile(root, 'catalog.js', body);
-          const removed = await pruneOrphanPosters(posterDir, new Set(items.map((i) => i.label)));
+          let catalogWritten = true;
+          if (stick.writable) {
+            try { await libWriteFile(root, 'catalog.js', body); } catch (e) { catalogWritten = false; }
+          } else {
+            catalogWritten = false;
+          }
+          const removed = posterDir ? await pruneOrphanPosters(posterDir, new Set(items.map((i) => i.label))) : 0;
 
           // Reload library in the page, keeping file handles for playback and subtitles.
           state.movies = records.map((r, idx) => {
@@ -3885,8 +4179,11 @@ window.MOVIE_CATALOG = [
           refreshView();
           const extra = [];
           if (cleaned) extra.push(cleaned + ' subtitle file(s) cleaned');
-          if (removed) extra.push(removed + ' orphan poster file(s) removed');
-          ui.summary.textContent = 'Done: ' + records.length + ' movies, ' + postersSaved + ' posters, ' + subsFound + ' with subtitles. catalog.js written.' + (extra.length ? ' ' + extra.join(', ') + '.' : '');
+          if (removed) extra.push(removed + ' orphan metadata file(s) removed');
+          ui.summary.textContent = 'Done: ' + records.length + ' movies, ' + postersSaved + ' posters, ' + subsFound + ' with subtitles. ' + (catalogWritten ? 'catalog.js written.' : 'catalog.js not saved (read-only access).') + (extra.length ? ' ' + extra.join(', ') + '.' : '');
+          if (rootIsMovies) {
+            ui.summary.textContent += " You picked the Movies folder. Pick the stick's top folder (MovieStick) to include posters.";
+          }
         } catch (e) {
           ui.summary.textContent = 'Refresh failed: ' + (e && e.message ? e.message : e);
           ui.summary.classList.add('is-error');

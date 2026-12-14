@@ -17,13 +17,19 @@ USB stick/
 │       ├── sintel.mp4
 │       └── Subs/         optional extra subtitle files
 └── posters/
-    ├── Big Buck Bunny (2008).jpg
+    ├── Big Buck Bunny (2008).jpg    (or .jpeg, .png, .webp; the name matches the movie folder, any letter case)
     └── Big Buck Bunny (2008).json   cached details (runtime, synopsis)
 ```
 
-Folder names use the form `Title (Year)`. A folder with no year is treated as a home video and is not looked up online.
+Folder names use the form `Title (Year)`, optionally followed by tags such as `[1080p]`. A poster left inside a movie folder as `poster.jpeg`, `poster.jpg` or `folder.jpg` (the older layout) is still used. A folder with no year is treated as a home video and is not looked up online.
 
 `catalog.js` is generated on the stick and is listed in `.gitignore`, so it stays local.
+
+## One step to fill an empty library
+
+When the library is empty, press **Choose your MovieStick folder** and pick the stick's top folder, the one that holds `Movies/` and `posters/`. That one pick finds every movie, its poster and its subtitles, and writes `catalog.js`. **Refresh library** in the header does the same. The browser remembers the folder, so later refreshes are one click (or **Reconnect stick** if the browser asks for permission again).
+
+Other pickers (**Add Movies Folder**, **Add Posters Folder**, **Select Files (Android)**) are under **More options**. If you pick `Movies/` itself by mistake, the movies and subtitles still load, and a hint says to pick the stick's top folder (MovieStick) to include posters. In browsers without folder access for writing, choosing the root folder still loads movies, posters and subtitles together, but cannot save `catalog.js`.
 
 ## Refresh library (built into the page)
 
@@ -38,7 +44,7 @@ There is no separate script to run. Use a Chromium browser such as Chrome or Edg
    - copies a fuller subtitle from `Subs/` to `<video name>.srt` beside the video when the file there is missing or short;
    - removes ASS positioning tags and stray `an8` markers from `.srt` files;
    - if a TMDb key is saved in Settings, looks up runtime, synopsis, a poster and a YouTube trailer id, caches the details as `posters/<folder>.json`, and saves the poster as `posters/<folder>.jpg`;
-   - removes posters and cached details for movies no longer on the stick;
+   - uses posters already in `posters/`, even without a TMDb key, and never deletes poster images; only cached `<folder>.json` details whose movie folder is gone are removed;
    - writes `catalog.js` at the stick root and reloads the shelf.
 
 The stick is remembered in the browser. On a later visit, if the browser wants permission again, press **Reconnect stick** or **Refresh library** to allow it.
