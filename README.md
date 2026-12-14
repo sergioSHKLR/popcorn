@@ -1,6 +1,6 @@
 # USB Cinema
 
-Current version: **v1.0.1** (see [CHANGELOG.md](CHANGELOG.md)). The version is defined once as `APP_VERSION` in `index.html`, and `SW_VERSION` in `sw.js` must match it. It is bumped with every push.
+Current version: **v1.0.2** (see [CHANGELOG.md](CHANGELOG.md)). The version is defined once as `APP_VERSION` in `index.html`, and `SW_VERSION` in `sw.js` must match it. It is bumped with every push.
 
 USB Cinema is a single-page offline movie player. Copy this repository to a USB stick and open `index.html` directly from the stick (`file://`). No server and no network are needed to browse and play.
 
@@ -59,6 +59,29 @@ Open **Settings** to enter your own keys. They are stored only in this browser (
 
 - **TMDb**: an API key (v3) or read access token (v4), from your TMDb account's API settings: https://www.themoviedb.org/settings/api
 - **OpenSubtitles**: an API key, plus optional username and password, from https://www.opensubtitles.com/en/consumers. Downloading missing English subtitles is optional and off by default. Downloaded files are saved as `<video name>.en.srt` beside the video.
+
+
+### Keys from files on the stick
+
+Instead of typing keys, you can put them in text files in the stick's top folder, next to `index.html`:
+
+- **TMDb**: `tmdb.txt`, `tmdb.key` or `tmdb.env`
+- **OpenSubtitles**: `open-subtitle.txt`, `opensubtitles.txt`, `open-subtitles.txt`, `open-subtitle.env` (or `opensubtitles.env`, `open-subtitles.env`)
+
+File names are matched without regard to case. The app looks for them whenever it has the stick's top folder: Refresh, **Choose your MovieStick folder**, a remembered stick, Reconnect, or a folder pick of the top folder in browsers without the folder picker.
+
+Accepted formats:
+
+- A bare key on one line: `0123abcd...`
+- `NAME=value` lines, for example `TMDB_API_KEY=...`, `TMDB_TOKEN=...`, `API_KEY=...`, `OPENSUBTITLES_API_KEY=...`, `OS_API_KEY=...`, `USERNAME=...`, `PASSWORD=...`. A leading `export` is ignored.
+- Labeled lines such as `api key: ...` or `user: ...`
+- JSON, for example `{"api_key": "...", "username": "...", "password": "..."}` (nested objects are fine)
+
+Whitespace, surrounding quotes, a byte order mark and `#` comment lines are ignored. A TMDb value that starts with `eyJ` is treated as a v4 read access token; otherwise it is used as a v3 API key.
+
+Keys from the stick fill Settings when a field is empty or was filled from the stick earlier. A key you typed yourself is never overwritten. Settings shows a **from stick** badge with only the last 4 characters of each value. If OpenSubtitles keys are found, subtitle download is turned on unless you have switched it off yourself. The keys are never written into `catalog.js` or printed to the console. These file names are listed in `.gitignore` so they cannot be committed by accident.
+
+**Privacy:** these files are plain text. Anyone who has the stick, or a copy of it, can read the keys.
 
 ## Trailers
 

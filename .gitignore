@@ -1,1 +1,20 @@
 catalog.js
+tmdb.txt
+tmdb.key
+tmdb.env
+open-subtitle.txt
+open-subtitle.env
+opensubtitles.txt
+opensubtitles.env
+open-subtitles.txt
+open-subtitles.env
+# same key files, any letter case
+[Tt][Mm][Dd][Bb].[Tt][Xx][Tt]
+[Tt][Mm][Dd][Bb].[Kk][Ee][Yy]
+[Tt][Mm][Dd][Bb].[Ee][Nn][Vv]
+[Oo][Pp][Ee][Nn]-[Ss][Uu][Bb][Tt][Ii][Tt][Ll][Ee].[Tt][Xx][Tt]
+[Oo][Pp][Ee][Nn]-[Ss][Uu][Bb][Tt][Ii][Tt][Ll][Ee].[Ee][Nn][Vv]
+[Oo][Pp][Ee][Nn][Ss][Uu][Bb][Tt][Ii][Tt][Ll][Ee][Ss].[Tt][Xx][Tt]
+[Oo][Pp][Ee][Nn][Ss][Uu][Bb][Tt][Ii][Tt][Ll][Ee][Ss].[Ee][Nn][Vv]
+[Oo][Pp][Ee][Nn]-[Ss][Uu][Bb][Tt][Ii][Tt][Ll][Ee][Ss].[Tt][Xx][Tt]
+[Oo][Pp][Ee][Nn]-[Ss][Uu][Bb][Tt][Ii][Tt][Ll][Ee][Ss].[Ee][Nn][Vv]

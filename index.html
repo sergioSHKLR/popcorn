@@ -934,6 +934,7 @@
       font-size: 0.86rem;
     }
 
+    .stick-badge { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: var(--accent-primary, #38bdf8); font-size: 0.72rem; }
     .app-version { font-size: 0.7rem; font-weight: 500; color: var(--text-muted, #8b93a3); opacity: 0.8; margin-left: 4px; letter-spacing: 0.02em; }
     .nav-focus, .gp-focus { outline: 3px solid var(--accent-primary, #38bdf8) !important; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.25); }
     .trailer-hint { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1300; background: #1d2433; border: 1px solid var(--accent-primary, #38bdf8); color: #fff; padding: 10px 14px; border-radius: 10px; display: flex; gap: 12px; align-items: center; font-size: 0.9rem; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
@@ -1820,18 +1821,22 @@ window.MOVIE_CATALOG = [
       <p class="refresh-summary">Keys are saved only in this browser (localStorage). They are never written to the stick or the repository. Leave a key empty to skip online lookups.</p>
       <label class="settings-field">TMDb API key (v3) or read access token (v4)
         <input type="password" id="setting-tmdb-key" autocomplete="off" spellcheck="false" />
+        <small class="stick-badge" id="badge-tmdb-key" style="display: none;"></small>
         <small>Get one from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">your TMDb account’s API settings</a>. Used for posters, runtime, and synopsis.</small>
       </label>
       <label class="settings-check"><input type="checkbox" id="setting-tmdb-enabled" checked /> Look up posters and details on TMDb during Refresh library</label>
       <label class="settings-field">OpenSubtitles API key
         <input type="password" id="setting-os-key" autocomplete="off" spellcheck="false" />
+        <small class="stick-badge" id="badge-os-key" style="display: none;"></small>
         <small>Create an API consumer at <a href="https://www.opensubtitles.com/en/consumers" target="_blank" rel="noopener">opensubtitles.com API consumers</a>.</small>
       </label>
       <label class="settings-field">OpenSubtitles username (optional, raises the download limit)
         <input type="text" id="setting-os-user" autocomplete="off" spellcheck="false" />
+        <small class="stick-badge" id="badge-os-user" style="display: none;"></small>
       </label>
       <label class="settings-field">OpenSubtitles password (optional)
         <input type="password" id="setting-os-pass" autocomplete="off" />
+        <small class="stick-badge" id="badge-os-user-pass" style="display: none;"></small>
       </label>
       <label class="settings-check"><input type="checkbox" id="setting-os-enabled" /> Download missing English subtitles from OpenSubtitles during Refresh library</label>
       <p class="refresh-summary" id="settings-os-note"></p>
@@ -2126,6 +2131,7 @@ window.MOVIE_CATALOG = [
           }
         }
         await walk(dirHandle);
+        await loadStickKeysFromHandle(dirHandle);
 
         if (collectedFiles.length === 0) {
           showToast('0 files returned by Android OTG folder — tap "Select Files (Android)"');
@@ -2174,6 +2180,7 @@ window.MOVIE_CATALOG = [
         });
         const firstRel = files[0].webkitRelativePath || '';
         const rootName = firstRel.includes('/') ? firstRel.split('/')[0] : (mode === 'posters' ? 'posters/' : 'movies/');
+        loadStickKeysFromEntries(wrapped, rootName);
         if (fallbackScanIsRoot || mode === 'root') scanRootFiles(wrapped, rootName);
         else mergeScannedFiles(wrapped, rootName, mode);
         fallbackScanIsRoot = false;
@@ -2922,7 +2929,8 @@ window.MOVIE_CATALOG = [
         return true;
       }
 
-      const APP_VERSION = '1.0.1';
+      const APP_VERSION = '1.0.2';
+      let stickKeysReloadPending = false;
       window.APP_VERSION = APP_VERSION;
 
       function showAppVersion() {
@@ -3477,7 +3485,7 @@ window.MOVIE_CATALOG = [
       const stick = { handle: null, readable: false, writable: false };
 
       function loadSettings() {
-        const defaults = { tmdbKey: '', tmdbEnabled: true, osKey: '', osUser: '', osPass: '', osEnabled: false };
+        const defaults = { tmdbKey: '', tmdbEnabled: true, osKey: '', osUser: '', osPass: '', osEnabled: false, sources: {}, osEnabledSetByUser: false };
         try {
           return Object.assign(defaults, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
         } catch (e) {
@@ -3491,6 +3499,164 @@ window.MOVIE_CATALOG = [
         } catch (e) {
           showToast('Could not save settings in this browser');
         }
+      }
+
+
+      // ---- API keys from files on the stick (tmdb.txt, open-subtitle.txt, ...) ----
+      const STICK_TMDB_FILES = ['tmdb.txt', 'tmdb.key', 'tmdb.env'];
+      const STICK_OS_FILES = ['open-subtitle.txt', 'opensubtitles.txt', 'open-subtitles.txt', 'open-subtitle.env', 'opensubtitles.env', 'open-subtitles.env'];
+
+      function maskSecret(value) {
+        const v = String(value || '');
+        if (!v) return '';
+        return v.length <= 4 ? '••••' : '••••' + v.slice(-4);
+      }
+
+      function cleanSecret(value) {
+        let v = String(value == null ? '' : value).replace(/^\uFEFF/, '').trim();
+        v = v.replace(/^export\s+/i, '').trim();
+        if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1).trim();
+        return v;
+      }
+
+      // Returns { pairs: {lowercased label: value}, bare: [values] }
+      function parseKeyFile(text) {
+        let raw = String(text || '').replace(/^\uFEFF/, '').trim();
+        const pairs = {};
+        const bare = [];
+        if (raw.startsWith('{')) {
+          try {
+            const obj = JSON.parse(raw);
+            const walk = (o, prefix) => {
+              Object.keys(o || {}).forEach((k) => {
+                const val = o[k];
+                if (val && typeof val === 'object') walk(val, k.toLowerCase());
+                else pairs[(prefix ? prefix + '_' : '') + k.toLowerCase()] = cleanSecret(val);
+              });
+            };
+            walk(obj, '');
+            return { pairs, bare };
+          } catch (e) { /* fall through to line parsing */ }
+        }
+        raw.split(/\r?\n/).forEach((line) => {
+          const l = line.replace(/^\uFEFF/, '').trim();
+          if (!l || l.startsWith('#') || l.startsWith('//') || l.startsWith(';')) return;
+          const m = l.match(/^(?:export\s+)?([A-Za-z][A-Za-z0-9 _.\-]*?)\s*[:=]\s*(.+)$/);
+          if (m && !/^eyJ/.test(l)) {
+            pairs[m[1].trim().toLowerCase().replace(/[\s.\-]+/g, '_')] = cleanSecret(m[2]);
+          } else {
+            bare.push(cleanSecret(l));
+          }
+        });
+        return { pairs, bare };
+      }
+
+      function pickPair(pairs, patterns, exclude) {
+        const keys = Object.keys(pairs);
+        for (const re of patterns) {
+          const hit = keys.find((k) => re.test(k) && !(exclude && exclude.test(k)) && pairs[k]);
+          if (hit) return pairs[hit];
+        }
+        return '';
+      }
+
+      function parseTmdbKeyFile(text) {
+        const { pairs, bare } = parseKeyFile(text);
+        const isToken = (v) => /^eyJ[A-Za-z0-9_\-.]+$/.test(v);
+        const isV3 = (v) => /^[a-f0-9]{32}$/i.test(v);
+        // Prefer a v4 token if both are present.
+        const token = pickPair(pairs, [/token/, /bearer/]) || bare.find(isToken) || '';
+        if (token && isToken(token)) return token;
+        const key = pickPair(pairs, [/tmdb/, /api_?key/, /^key$/, /key/], /user|agent/) || bare.find(isV3) || bare.find((v) => /^[A-Za-z0-9_\-.]{20,}$/.test(v)) || '';
+        return key;
+      }
+
+      function parseOsKeyFile(text) {
+        const { pairs, bare } = parseKeyFile(text);
+        const apiKey = pickPair(pairs, [/api_?key/, /opensubtitles?_?key/, /^key$/, /key/, /token/], /user|pass|agent/) ||
+          bare.find((v) => /^[A-Za-z0-9]{16,64}$/.test(v)) || '';
+        const user = pickPair(pairs, [/user_?name/, /^user$/, /login/, /email/], /agent/) || '';
+        const pass = pickPair(pairs, [/pass/]) || '';
+        return { apiKey, user, pass };
+      }
+
+      async function readStickKeyFilesFromHandle(root) {
+        const out = { tmdb: null, os: null, names: [] };
+        if (!root) return out;
+        let entries = [];
+        try { entries = await libList(root); } catch (e) { return out; }
+        const files = entries.filter((e) => e.kind === 'file');
+        const find = (names) => files.find((f) => names.includes(f.name.toLowerCase()));
+        const t = find(STICK_TMDB_FILES);
+        const o = find(STICK_OS_FILES);
+        try { if (t) { out.tmdb = await libReadText(t); out.names.push(t.name); } } catch (e) { /* unreadable */ }
+        try { if (o) { out.os = await libReadText(o); out.names.push(o.name); } } catch (e) { /* unreadable */ }
+        return out;
+      }
+
+      async function readStickKeyFilesFromEntries(entries, rootName) {
+        const out = { tmdb: null, os: null, names: [] };
+        const parts = (e) => String(e.relPath || e.file.name).replace(/\\/g, '/').split('/').filter(Boolean);
+        const top = entries.filter((e) => { const p = parts(e); return p.length === 1 || (p.length === 2 && p[0] === rootName); });
+        const find = (names) => top.find((e) => names.includes(e.file.name.toLowerCase()));
+        const t = find(STICK_TMDB_FILES);
+        const o = find(STICK_OS_FILES);
+        try { if (t) { out.tmdb = await t.file.text(); out.names.push(t.file.name); } } catch (e) { /* unreadable */ }
+        try { if (o) { out.os = await o.file.text(); out.names.push(o.file.name); } } catch (e) { /* unreadable */ }
+        return out;
+      }
+
+      // Fill Settings from key files. Never overwrite values the user typed.
+      function applyStickKeys(found) {
+        if (!found || (found.tmdb == null && found.os == null)) return [];
+        const s = loadSettings();
+        const sources = Object.assign({}, s.sources || {});
+        const filled = [];
+        const canFill = (field) => !s[field] || sources[field] === 'stick';
+        if (found.tmdb != null) {
+          const key = parseTmdbKeyFile(found.tmdb);
+          if (key && canFill('tmdbKey') && key !== s.tmdbKey) { s.tmdbKey = key; sources.tmdbKey = 'stick'; filled.push('TMDb key ' + maskSecret(key)); }
+          else if (key && canFill('tmdbKey')) { sources.tmdbKey = 'stick'; }
+        }
+        if (found.os != null) {
+          const os = parseOsKeyFile(found.os);
+          if (os.apiKey && canFill('osKey')) {
+            if (os.apiKey !== s.osKey) filled.push('OpenSubtitles key ' + maskSecret(os.apiKey));
+            s.osKey = os.apiKey;
+            sources.osKey = 'stick';
+          }
+          if (os.user && canFill('osUser')) { s.osUser = os.user; sources.osUser = 'stick'; }
+          if (os.pass && canFill('osPass')) { s.osPass = os.pass; sources.osPass = 'stick'; }
+          if (os.apiKey && s.osKey && !s.osEnabledSetByUser && !s.osEnabled) { s.osEnabled = true; filled.push('subtitle download turned on'); }
+        }
+        s.sources = sources;
+        saveSettings(s);
+        if (filled.length) showToast('Loaded from stick: ' + filled.join(', '));
+        return filled;
+      }
+
+      async function loadStickKeysFromHandle(root) {
+        try { return applyStickKeys(await readStickKeyFilesFromHandle(root)); } catch (e) { return []; }
+      }
+
+      async function loadStickKeysFromEntries(entries, rootName) {
+        try { return applyStickKeys(await readStickKeyFilesFromEntries(entries, rootName)); } catch (e) { return []; }
+      }
+
+      function updateStickBadges() {
+        const s = loadSettings();
+        const sources = s.sources || {};
+        const set = (id, field, value) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const fromStick = sources[field] === 'stick' && Boolean(value);
+          el.style.display = fromStick ? 'inline-block' : 'none';
+          el.textContent = fromStick ? 'from stick (' + maskSecret(value) + ')' : '';
+        };
+        set('badge-tmdb-key', 'tmdbKey', s.tmdbKey);
+        set('badge-os-key', 'osKey', s.osKey);
+        set('badge-os-user', 'osUser', s.osUser);
+        set('badge-os-user-pass', 'osPass', s.osPass);
       }
 
       function fsAccessSupported() {
@@ -3571,6 +3737,7 @@ window.MOVIE_CATALOG = [
           if (!saved) return;
           stick.handle = saved;
           stick.readable = (await queryStickPermission(saved, false)) === 'granted';
+          if (stick.readable) await loadStickKeysFromHandle(saved);
           stick.writable = stick.readable && (await queryStickPermission(saved, true)) === 'granted';
           updateReconnectButton();
           if (stick.readable) await bindStickMedia();
@@ -3589,6 +3756,7 @@ window.MOVIE_CATALOG = [
         stick.readable = true;
         stick.writable = (await queryStickPermission(stick.handle, true)) === 'granted';
         updateReconnectButton();
+        await loadStickKeysFromHandle(stick.handle);
         await bindStickMedia();
         showToast('Stick reconnected');
       }
@@ -4246,6 +4414,7 @@ window.MOVIE_CATALOG = [
         ui.summary.classList.remove('is-error');
         ui.summary.textContent = 'Scanning ' + (root.name || 'stick') + '…';
         ui.modal.classList.add('open');
+        await loadStickKeysFromHandle(root);
         const settings = loadSettings();
         try {
           const rootIsMovies = await libLooksLikeMoviesFolder(root);
@@ -4469,6 +4638,7 @@ window.MOVIE_CATALOG = [
         document.getElementById('setting-os-user').value = s.osUser || '';
         document.getElementById('setting-os-pass').value = s.osPass || '';
         document.getElementById('setting-os-enabled').checked = Boolean(s.osEnabled);
+        updateStickBadges();
         document.getElementById('settings-modal').classList.add('open');
         navEnter(document.getElementById('settings-modal'), document.getElementById('setting-tmdb-key'));
       }
@@ -4487,19 +4657,28 @@ window.MOVIE_CATALOG = [
           if (e.target.id === 'settings-modal') closeSettings();
         });
         document.getElementById('save-settings-btn').addEventListener('click', () => {
-          saveSettings({
+          const prev = loadSettings();
+          const next = {
             tmdbKey: document.getElementById('setting-tmdb-key').value.trim(),
             tmdbEnabled: document.getElementById('setting-tmdb-enabled').checked,
             osKey: document.getElementById('setting-os-key').value.trim(),
             osUser: document.getElementById('setting-os-user').value.trim(),
             osPass: document.getElementById('setting-os-pass').value,
             osEnabled: document.getElementById('setting-os-enabled').checked
+          };
+          const sources = Object.assign({}, prev.sources || {});
+          ['tmdbKey', 'osKey', 'osUser', 'osPass'].forEach((f) => {
+            if (next[f] !== (prev[f] || '')) sources[f] = next[f] ? 'manual' : '';
           });
+          next.sources = sources;
+          next.osEnabledSetByUser = Boolean(prev.osEnabledSetByUser) || next.osEnabled !== Boolean(prev.osEnabled);
+          saveSettings(next);
           closeSettings();
           showToast('Settings saved in this browser');
         });
         document.getElementById('clear-settings-btn').addEventListener('click', () => {
           try { localStorage.removeItem(SETTINGS_KEY); } catch (e) { /* ignore */ }
+          stickKeysReloadPending = true;
           openSettings();
           showToast('Saved keys cleared');
         });
