@@ -738,6 +738,13 @@
       transform: translateY(-1px);
     }
 
+    .trailer-wrap { display: inline-flex; }
+    .trailer-wrap .btn-detail-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .trailer-backdrop { z-index: 1200; }
+    .trailer-card { width: min(960px, 94vw); max-width: 960px; }
+    .trailer-frame-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; }
+    .trailer-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
     .btn-detail-secondary {
       background: rgba(255, 255, 255, 0.09);
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -934,6 +941,103 @@
       opacity: 1;
     }
 
+    /* Controller map */
+
+    .cmap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .cmap-chips {
+      display: inline-flex;
+      gap: 6px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .cmap-chip {
+      border: 0;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .cmap-chip.active {
+      background: var(--accent-primary);
+      color: #041019;
+    }
+
+    .cmap-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .cmap-mobile { display: none !important; }
+
+    .cmap-wrap[data-mode="library"] .cmap-player { display: none; }
+    .cmap-wrap[data-mode="player"] .cmap-library { display: none; }
+
+    .cmap-small {
+      font-size: 11px;
+      font-weight: 700;
+      fill: #cbd5e1;
+      text-anchor: middle;
+    }
+
+    .cmap-face {
+      font-size: 14px;
+      font-weight: 800;
+      text-anchor: middle;
+    }
+
+    .cmap-dp { fill: transparent; }
+
+    .cmap-leader {
+      stroke: #64748b;
+      stroke-width: 1.5;
+    }
+
+    .cmap-label {
+      font-size: 14px;
+      fill: #e2e8f0;
+    }
+
+    .cmap-mlabel {
+      font-size: 15px;
+      fill: #e2e8f0;
+    }
+
+    .cmap-note {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .cmap-live > circle,
+    .cmap-live > path,
+    rect.cmap-live,
+    path.cmap-live {
+      fill: #38bdf8 !important;
+      stroke: #e0f2fe !important;
+    }
+
+    @media (max-width: 720px) {
+      .cmap-desktop { display: none !important; }
+      .cmap-mobile { display: block !important; }
+    }
+
     /* ==========================================================================
        7. SCRAPER HELPER MODAL & TOASTS
        ========================================================================== */
@@ -967,7 +1071,7 @@
     }
 
     .help-card {
-      max-width: 640px;
+      max-width: 960px;
       max-height: min(86vh, 780px);
       overflow: auto;
     }
@@ -1279,6 +1383,13 @@
             <span id="detail-play-label">Play Movie</span>
           </button>
 
+          <span id="detail-trailer-wrap" class="trailer-wrap" style="display: none;">
+            <button type="button" id="detail-trailer-btn" class="btn-detail-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span>Trailer</span>
+            </button>
+          </span>
+
           <button type="button" id="detail-restart-btn" class="btn-detail-secondary" style="display: none;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
@@ -1371,12 +1482,207 @@
       </section>
 
       <section class="help-section" id="controller-help">
-        <h3>Controller (Xbox / standard gamepad)</h3>
-        <ul>
-          <li><strong>Library:</strong> D-pad or left stick moves the focus. <strong>A</strong> opens details. <strong>B</strong> goes back or closes. <strong>X</strong> toggles Watched. <strong>Y</strong> jumps to search. <strong>LB</strong> / <strong>RB</strong> switch tabs. <strong>View</strong> opens Settings.</li>
-          <li><strong>Details:</strong> <strong>A</strong> plays or resumes. <strong>B</strong> goes back.</li>
-          <li><strong>Player:</strong> <strong>A</strong> or <strong>Start</strong> pauses or resumes. D-pad left/right seeks 10 s; <strong>LT</strong> / <strong>RT</strong> seek 30 s. D-pad up/down or right stick up/down changes volume by 5%. <strong>Y</strong> toggles captions. <strong>X</strong> toggles mute. <strong>B</strong> exits and saves the resume point.</li>
-        </ul>
+        <div class="cmap-head">
+          <h3>Controller (Xbox / standard gamepad)</h3>
+          <div class="cmap-chips" role="tablist" aria-label="Controller map mode">
+            <button type="button" class="cmap-chip active" data-cmap-mode="library" role="tab" aria-selected="true">Library</button>
+            <button type="button" class="cmap-chip" data-cmap-mode="player" role="tab" aria-selected="false">Player</button>
+          </div>
+        </div>
+        <div class="cmap-wrap" id="controller-map" data-mode="library">
+<svg class="cmap-svg cmap-desktop" viewBox="0 0 960 470" role="img" aria-label="Controller map" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs></defs>
+  <!-- controller body -->
+  <g class="cmap-body">
+    <path d="M372 172 C400 160 560 160 588 172 C640 176 676 196 690 236 C706 284 716 340 704 392 C696 428 664 440 640 420 C618 402 604 372 590 356 C566 344 394 344 370 356 C356 372 342 402 320 420 C296 440 264 428 256 392 C244 340 254 284 270 236 C284 196 320 176 372 172 Z"
+      fill="#191e28" stroke="#475569" stroke-width="2.5"/>
+    <!-- triggers -->
+    <path data-gp="6" class="cmap-part" d="M318 172 C318 146 336 132 362 132 L392 132 C400 132 402 140 398 150 L392 170 Z" fill="#232a38" stroke="#64748b" stroke-width="2"/>
+    <path data-gp="7" class="cmap-part" d="M642 172 C642 146 624 132 598 132 L568 132 C560 132 558 140 562 150 L568 170 Z" fill="#232a38" stroke="#64748b" stroke-width="2"/>
+    <text x="356" y="156" class="cmap-small">LT</text>
+    <text x="604" y="156" class="cmap-small">RT</text>
+    <!-- bumpers -->
+    <path data-gp="4" class="cmap-part" d="M312 190 C312 174 330 166 352 166 L404 166 L400 184 L318 190 Z" fill="#232a38" stroke="#64748b" stroke-width="2"/>
+    <path data-gp="5" class="cmap-part" d="M648 190 C648 174 630 166 608 166 L556 166 L560 184 L642 190 Z" fill="#232a38" stroke="#64748b" stroke-width="2"/>
+    <text x="356" y="181" class="cmap-small">LB</text>
+    <text x="604" y="181" class="cmap-small">RB</text>
+    <!-- left stick -->
+    <g data-gp="stick-l" class="cmap-part">
+      <circle cx="366" cy="236" r="30" fill="#0f131a" stroke="#64748b" stroke-width="2"/>
+      <circle cx="366" cy="236" r="22" fill="#2b3445" stroke="#94a3b8" stroke-width="1.5"/>
+    </g>
+    <!-- dpad -->
+    <g class="cmap-part" data-gp="dpad">
+      <path d="M414 272 h22 v-22 h20 v22 h22 v20 h-22 v22 h-20 v-22 h-22 Z" fill="#2b3445" stroke="#64748b" stroke-width="2" stroke-linejoin="round"/>
+    </g>
+    <rect data-gp="12" class="cmap-dp" x="437" y="251" width="18" height="20" rx="2"/>
+    <rect data-gp="13" class="cmap-dp" x="437" y="293" width="18" height="20" rx="2"/>
+    <rect data-gp="14" class="cmap-dp" x="415" y="273" width="20" height="18" rx="2"/>
+    <rect data-gp="15" class="cmap-dp" x="457" y="273" width="20" height="18" rx="2"/>
+    <!-- view / start -->
+    <g data-gp="8" class="cmap-part"><circle cx="444" cy="214" r="11" fill="#232a38" stroke="#64748b" stroke-width="2"/><rect x="438" y="210" width="12" height="8" rx="1" fill="none" stroke="#cbd5e1" stroke-width="1.4"/></g>
+    <g data-gp="9" class="cmap-part"><circle cx="516" cy="214" r="11" fill="#232a38" stroke="#64748b" stroke-width="2"/><path d="M510 210 h12 M510 214 h12 M510 218 h12" stroke="#cbd5e1" stroke-width="1.4"/></g>
+    <!-- face buttons -->
+    <g data-gp="3" class="cmap-part"><circle cx="596" cy="206" r="15" fill="#1f2937" stroke="#eab308" stroke-width="2.5"/><text x="596" y="211" class="cmap-face" fill="#facc15">Y</text></g>
+    <g data-gp="2" class="cmap-part"><circle cx="570" cy="232" r="15" fill="#1f2937" stroke="#3b82f6" stroke-width="2.5"/><text x="570" y="237" class="cmap-face" fill="#60a5fa">X</text></g>
+    <g data-gp="1" class="cmap-part"><circle cx="622" cy="232" r="15" fill="#1f2937" stroke="#ef4444" stroke-width="2.5"/><text x="622" y="237" class="cmap-face" fill="#f87171">B</text></g>
+    <g data-gp="0" class="cmap-part"><circle cx="596" cy="258" r="15" fill="#1f2937" stroke="#22c55e" stroke-width="2.5"/><text x="596" y="263" class="cmap-face" fill="#4ade80">A</text></g>
+    <!-- right stick -->
+    <g data-gp="stick-r" class="cmap-part">
+      <circle cx="540" cy="300" r="28" fill="#0f131a" stroke="#64748b" stroke-width="2"/>
+      <circle cx="540" cy="300" r="20" fill="#2b3445" stroke="#94a3b8" stroke-width="1.5"/>
+    </g>
+  </g>
+
+<polyline class="cmap-leader cmap-library" points="268,113 318,150" fill="none"/>
+<text class="cmap-label cmap-library" x="262" y="118" text-anchor="end">LT: not used</text>
+<polyline class="cmap-leader cmap-library" points="268,171 314,180" fill="none"/>
+<text class="cmap-label cmap-library" x="262" y="176" text-anchor="end">LB: previous tab</text>
+<polyline class="cmap-leader cmap-library" points="268,231 334,236" fill="none"/>
+<text class="cmap-label cmap-library" x="262" y="236" text-anchor="end">Left stick: move focus</text>
+<polyline class="cmap-leader cmap-library" points="268,257 330,240 433,216" fill="none"/>
+<text class="cmap-label cmap-library" x="262" y="262" text-anchor="end">View: open Settings</text>
+<polyline class="cmap-leader cmap-library" points="268,325 412,292" fill="none"/>
+<text class="cmap-label cmap-library" x="262" y="330" text-anchor="end">D-pad: move focus</text>
+<polyline class="cmap-leader cmap-library" points="694,113 642,150" fill="none"/>
+<text class="cmap-label cmap-library" x="700" y="118" text-anchor="start">RT: not used</text>
+<polyline class="cmap-leader cmap-library" points="694,171 646,180" fill="none"/>
+<text class="cmap-label cmap-library" x="700" y="176" text-anchor="start">RB: next tab</text>
+<polyline class="cmap-leader cmap-library" points="694,217 612,206" fill="none"/>
+<text class="cmap-label cmap-library" x="700" y="222" text-anchor="start">Y: search / trailer (details)</text>
+<polyline class="cmap-leader cmap-library" points="694,257 527,216" fill="none"/>
+<text class="cmap-label cmap-library" x="700" y="262" text-anchor="start">Start: not used</text>
+<polyline class="cmap-leader cmap-library" points="694,295 584,236" fill="none"/>
+<text class="cmap-label cmap-library" x="700" y="300" text-anchor="start">X: toggle Watched</text>
+<polyline class="cmap-leader cmap-library" points="694,333 660,300 634,240" fill="none"/>
+<text class="cmap-label cmap-library" x="700" y="338" text-anchor="start">B: back / clear search</text>
+<polyline class="cmap-leader cmap-library" points="694,371 650,330 606,272" fill="none"/>
+<text class="cmap-label cmap-library" x="700" y="376" text-anchor="start">A: open details / press focused item</text>
+<polyline class="cmap-leader cmap-player" points="268,113 318,150" fill="none"/>
+<text class="cmap-label cmap-player" x="262" y="118" text-anchor="end">LT: seek back 30 s</text>
+<polyline class="cmap-leader cmap-player" points="268,231 334,236" fill="none"/>
+<text class="cmap-label cmap-player" x="262" y="236" text-anchor="end">Left stick: not used</text>
+<polyline class="cmap-leader cmap-player" points="268,307 412,286" fill="none"/>
+<text class="cmap-label cmap-player" x="262" y="312" text-anchor="end">D-pad left / right: seek -10 / +10 s</text>
+<polyline class="cmap-leader cmap-player" points="268,343 400,300" fill="none"/>
+<text class="cmap-label cmap-player" x="262" y="348" text-anchor="end">D-pad up / down: volume +5% / -5%</text>
+<polyline class="cmap-leader cmap-player" points="694,113 642,150" fill="none"/>
+<text class="cmap-label cmap-player" x="700" y="118" text-anchor="start">RT: seek forward 30 s</text>
+<polyline class="cmap-leader cmap-player" points="694,217 612,206" fill="none"/>
+<text class="cmap-label cmap-player" x="700" y="222" text-anchor="start">Y: toggle captions</text>
+<polyline class="cmap-leader cmap-player" points="694,257 527,216" fill="none"/>
+<text class="cmap-label cmap-player" x="700" y="262" text-anchor="start">Start: play / pause</text>
+<polyline class="cmap-leader cmap-player" points="694,295 584,236" fill="none"/>
+<text class="cmap-label cmap-player" x="700" y="300" text-anchor="start">X: toggle mute</text>
+<polyline class="cmap-leader cmap-player" points="694,333 660,300 634,240" fill="none"/>
+<text class="cmap-label cmap-player" x="700" y="338" text-anchor="start">B: exit player (saves resume)</text>
+<polyline class="cmap-leader cmap-player" points="694,371 650,330 606,272" fill="none"/>
+<text class="cmap-label cmap-player" x="700" y="376" text-anchor="start">A: play / pause</text>
+<polyline class="cmap-leader cmap-player" points="694,435 600,400 548,326" fill="none"/>
+<text class="cmap-label cmap-player" x="700" y="440" text-anchor="start">Right stick up / down: volume</text>
+</svg>
+<svg class="cmap-svg cmap-mobile" viewBox="0 0 440 760" role="img" aria-label="Controller map" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<g transform="translate(-252 -118)">
+  <defs></defs>
+  <!-- controller body -->
+  <g class="cmap-body">
+    <path d="M372 172 C400 160 560 160 588 172 C640 176 676 196 690 236 C706 284 716 340 704 392 C696 428 664 440 640 420 C618 402 604 372 590 356 C566 344 394 344 370 356 C356 372 342 402 320 420 C296 440 264 428 256 392 C244 340 254 284 270 236 C284 196 320 176 372 172 Z"
+      fill="#191e28" stroke="#475569" stroke-width="2.5"/>
+    <!-- triggers -->
+    <path data-gp="6" class="cmap-part" d="M318 172 C318 146 336 132 362 132 L392 132 C400 132 402 140 398 150 L392 170 Z" fill="#232a38" stroke="#64748b" stroke-width="2"/>
+    <path data-gp="7" class="cmap-part" d="M642 172 C642 146 624 132 598 132 L568 132 C560 132 558 140 562 150 L568 170 Z" fill="#232a38" stroke="#64748b" stroke-width="2"/>
+    <text x="356" y="156" class="cmap-small">LT</text>
+    <text x="604" y="156" class="cmap-small">RT</text>
+    <!-- bumpers -->
+    <path data-gp="4" class="cmap-part" d="M312 190 C312 174 330 166 352 166 L404 166 L400 184 L318 190 Z" fill="#232a38" stroke="#64748b" stroke-width="2"/>
+    <path data-gp="5" class="cmap-part" d="M648 190 C648 174 630 166 608 166 L556 166 L560 184 L642 190 Z" fill="#232a38" stroke="#64748b" stroke-width="2"/>
+    <text x="356" y="181" class="cmap-small">LB</text>
+    <text x="604" y="181" class="cmap-small">RB</text>
+    <!-- left stick -->
+    <g data-gp="stick-l" class="cmap-part">
+      <circle cx="366" cy="236" r="30" fill="#0f131a" stroke="#64748b" stroke-width="2"/>
+      <circle cx="366" cy="236" r="22" fill="#2b3445" stroke="#94a3b8" stroke-width="1.5"/>
+    </g>
+    <!-- dpad -->
+    <g class="cmap-part" data-gp="dpad">
+      <path d="M414 272 h22 v-22 h20 v22 h22 v20 h-22 v22 h-20 v-22 h-22 Z" fill="#2b3445" stroke="#64748b" stroke-width="2" stroke-linejoin="round"/>
+    </g>
+    <rect data-gp="12" class="cmap-dp" x="437" y="251" width="18" height="20" rx="2"/>
+    <rect data-gp="13" class="cmap-dp" x="437" y="293" width="18" height="20" rx="2"/>
+    <rect data-gp="14" class="cmap-dp" x="415" y="273" width="20" height="18" rx="2"/>
+    <rect data-gp="15" class="cmap-dp" x="457" y="273" width="20" height="18" rx="2"/>
+    <!-- view / start -->
+    <g data-gp="8" class="cmap-part"><circle cx="444" cy="214" r="11" fill="#232a38" stroke="#64748b" stroke-width="2"/><rect x="438" y="210" width="12" height="8" rx="1" fill="none" stroke="#cbd5e1" stroke-width="1.4"/></g>
+    <g data-gp="9" class="cmap-part"><circle cx="516" cy="214" r="11" fill="#232a38" stroke="#64748b" stroke-width="2"/><path d="M510 210 h12 M510 214 h12 M510 218 h12" stroke="#cbd5e1" stroke-width="1.4"/></g>
+    <!-- face buttons -->
+    <g data-gp="3" class="cmap-part"><circle cx="596" cy="206" r="15" fill="#1f2937" stroke="#eab308" stroke-width="2.5"/><text x="596" y="211" class="cmap-face" fill="#facc15">Y</text></g>
+    <g data-gp="2" class="cmap-part"><circle cx="570" cy="232" r="15" fill="#1f2937" stroke="#3b82f6" stroke-width="2.5"/><text x="570" y="237" class="cmap-face" fill="#60a5fa">X</text></g>
+    <g data-gp="1" class="cmap-part"><circle cx="622" cy="232" r="15" fill="#1f2937" stroke="#ef4444" stroke-width="2.5"/><text x="622" y="237" class="cmap-face" fill="#f87171">B</text></g>
+    <g data-gp="0" class="cmap-part"><circle cx="596" cy="258" r="15" fill="#1f2937" stroke="#22c55e" stroke-width="2.5"/><text x="596" y="263" class="cmap-face" fill="#4ade80">A</text></g>
+    <!-- right stick -->
+    <g data-gp="stick-r" class="cmap-part">
+      <circle cx="540" cy="300" r="28" fill="#0f131a" stroke="#64748b" stroke-width="2"/>
+      <circle cx="540" cy="300" r="20" fill="#2b3445" stroke="#94a3b8" stroke-width="1.5"/>
+    </g>
+  </g>
+</g>
+<line class="cmap-library" x1="220" y1="330" x2="220" y2="745" stroke="#1f2937" stroke-width="1"/>
+<circle class="cmap-library" cx="19" cy="357" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-library" x="30" y="362">LT: not used</text>
+<circle class="cmap-library" cx="19" cy="391" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-library" x="30" y="396">LB: previous tab</text>
+<circle class="cmap-library" cx="19" cy="425" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-library" x="30" y="430">Left stick: move focus</text>
+<circle class="cmap-library" cx="19" cy="459" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-library" x="30" y="464">D-pad: move focus</text>
+<circle class="cmap-library" cx="19" cy="493" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-library" x="30" y="498">View: open Settings</text>
+<circle class="cmap-library" cx="237" cy="357" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-library" x="248" y="362">RT: not used</text>
+<circle class="cmap-library" cx="237" cy="391" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-library" x="248" y="396">RB: next tab</text>
+<circle class="cmap-library" cx="237" cy="425" r="4" fill="#facc15"/>
+<text class="cmap-mlabel cmap-library" x="248" y="430">Y: search / trailer (details)</text>
+<circle class="cmap-library" cx="237" cy="459" r="4" fill="#60a5fa"/>
+<text class="cmap-mlabel cmap-library" x="248" y="464">X: toggle Watched</text>
+<circle class="cmap-library" cx="237" cy="493" r="4" fill="#f87171"/>
+<text class="cmap-mlabel cmap-library" x="248" y="498">B: back / clear search</text>
+<circle class="cmap-library" cx="237" cy="527" r="4" fill="#4ade80"/>
+<text class="cmap-mlabel cmap-library" x="248" y="532">A: open details / press item</text>
+<circle class="cmap-library" cx="237" cy="561" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-library" x="248" y="566">Start: not used</text>
+<line class="cmap-player" x1="220" y1="330" x2="220" y2="745" stroke="#1f2937" stroke-width="1"/>
+<circle class="cmap-player" cx="19" cy="357" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="30" y="362">LT: seek back 30 s</text>
+<circle class="cmap-player" cx="19" cy="391" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="30" y="396">Left stick: not used</text>
+<circle class="cmap-player" cx="19" cy="425" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="30" y="430">D-pad left/right:</text>
+<circle class="cmap-player" cx="19" cy="459" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="30" y="464">seek -10/+10 s</text>
+<circle class="cmap-player" cx="19" cy="493" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="30" y="498">D-pad up/down: volume</text>
+<circle class="cmap-player" cx="19" cy="527" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="30" y="532">+5% / -5%</text>
+<circle class="cmap-player" cx="237" cy="357" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="248" y="362">RT: seek forward 30 s</text>
+<circle class="cmap-player" cx="237" cy="391" r="4" fill="#facc15"/>
+<text class="cmap-mlabel cmap-player" x="248" y="396">Y: toggle captions</text>
+<circle class="cmap-player" cx="237" cy="425" r="4" fill="#60a5fa"/>
+<text class="cmap-mlabel cmap-player" x="248" y="430">X: toggle mute</text>
+<circle class="cmap-player" cx="237" cy="459" r="4" fill="#f87171"/>
+<text class="cmap-mlabel cmap-player" x="248" y="464">B: exit, saves resume</text>
+<circle class="cmap-player" cx="237" cy="493" r="4" fill="#4ade80"/>
+<text class="cmap-mlabel cmap-player" x="248" y="498">A: play / pause</text>
+<circle class="cmap-player" cx="237" cy="527" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="248" y="532">Start: play / pause</text>
+<circle class="cmap-player" cx="237" cy="561" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="248" y="566">Right stick up/down:</text>
+<circle class="cmap-player" cx="237" cy="595" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="248" y="600">volume +5% / -5%</text>
+</svg>
+        </div>
+        <p class="cmap-note">On the details page, <strong>A</strong> plays or resumes, <strong>B</strong> goes back, <strong>X</strong> toggles Watched, and <strong>Y</strong> plays the trailer when there is one. While a trailer plays, <strong>B</strong> closes it. In any dialog, <strong>A</strong>, <strong>B</strong> or <strong>Start</strong> closes it. When a controller is connected, pressed controls light up on this drawing.</p>
       </section>
     </div>
   </div>
@@ -1384,6 +1690,18 @@
   <!-- ========================================================================
        SCRAPER INTEGRATION SCHEMA MODAL
        ======================================================================== -->
+  <div class="modal-backdrop trailer-backdrop" id="trailer-modal" role="dialog" aria-modal="true" aria-labelledby="trailer-title">
+    <div class="modal-card trailer-card">
+      <div class="modal-header">
+        <h2 id="trailer-title" style="font-size: 1.1rem; font-weight: 700;">Trailer</h2>
+        <button type="button" id="close-trailer-btn" class="btn btn-secondary" style="padding: 6px 10px;" aria-label="Close trailer">Close</button>
+      </div>
+      <div class="trailer-frame-wrap">
+        <iframe id="trailer-frame" src="about:blank" title="Movie trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="schema-modal">
     <div class="modal-card">
       <div class="modal-header">
@@ -1688,6 +2006,7 @@ window.MOVIE_CATALOG = [
           subtitleUrl: item.subtitleUrl || '',
           subtitleName: item.subtitleName || (item.subtitleUrl ? safeDecode(item.subtitleUrl.split('/').pop()) : ''),
           subtitleText: typeof item.subtitleText === 'string' ? item.subtitleText : '',
+          trailerKey: typeof item.trailerKey === 'string' && /^[A-Za-z0-9_-]{6,20}$/.test(item.trailerKey) ? item.trailerKey : '',
           isDemo: false
         }));
       }
@@ -1886,8 +2205,76 @@ window.MOVIE_CATALOG = [
 
         // Deduplicate & merge movies by normalized title+year
         const movieByMergeKey = new Map(state.movies.map((m) => [getMovieMergeKey(m), m]));
+        const claimedCatalogMovies = new Set();
+
+        // Find a catalog entry that is the same file as a picked video, by relative path or filename,
+        // so picking a folder/files attaches the File objects instead of adding duplicate cards.
+        const pathOf = (value) => safeDecode(String(value || '')).replace(/\\/g, '/').replace(/^\.\//, '').toLowerCase();
+        const findCatalogMatch = (vid) => {
+          const rel = pathOf(vid.relPath || vid.file.name);
+          const name = vid.file.name.toLowerCase();
+          const candidates = state.movies.filter((m) => !claimedCatalogMovies.has(m) && (m.videoUrl || m.id));
+          const pathsOf = (m) => [m.id, m.videoUrl].map(pathOf).filter(Boolean);
+          if (rel.includes('/')) {
+            const byPath = candidates.find((m) => pathsOf(m).some((p) => p === rel || p.endsWith('/' + rel) || rel.endsWith('/' + p)));
+            if (byPath) return byPath;
+          }
+          const byName = candidates.filter((m) => pathsOf(m).some((p) => p.split('/').pop() === name));
+          if (byName.length === 1) return byName[0];
+          if (byName.length > 1 && rel.includes('/')) {
+            const folder = rel.split('/').slice(-2, -1)[0];
+            const byFolder = byName.filter((m) => pathsOf(m).some((p) => p.split('/').slice(-2, -1)[0] === folder));
+            if (byFolder.length === 1) return byFolder[0];
+          }
+          return null;
+        };
+        const isAlternateOfCatalogMovie = (vid) => {
+          const rel = pathOf(vid.relPath || '');
+          const parts = rel.split('/').filter(Boolean);
+          if (parts.length < 2) {
+            // Flat file selection (no folders): same basename with another extension, e.g. sintel.mkv vs sintel.mp4
+            const stem = vid.file.name.replace(/\.[^/.]+$/, '').toLowerCase();
+            return state.movies.some((m) => [m.id, m.videoUrl].map(pathOf).some((p) => {
+              const base = p.split('/').pop() || '';
+              return base !== vid.file.name.toLowerCase() && base.replace(/\.[^/.]+$/, '') === stem;
+            }));
+          }
+          const folder = parts[parts.length - 2];
+          if (folder === 'movies') return false;
+          return state.movies.some((m) => [m.id, m.videoUrl].map(pathOf).some((p) => {
+            const pp = p.split('/').filter(Boolean);
+            return pp.length >= 2 && pp[pp.length - 2] === folder;
+          }));
+        };
+        const findPickedSubtitle = (movie, vid) => {
+          const wanted = pathOf(movie.subtitleUrl).split('/').pop() || (movie.subtitleName || '').toLowerCase();
+          if (wanted) {
+            const exact = subs.find((sx) => sx.file.name.toLowerCase() === wanted);
+            if (exact) return exact.file;
+          }
+          const stem = vid.file.name.replace(/\.[^/.]+$/, '').toLowerCase();
+          const sibling = subs.find((sx) => sx.file.name.replace(/\.[^/.]+$/, '').toLowerCase().replace(/\.(en|eng)$/, '') === stem);
+          return sibling ? sibling.file : null;
+        };
 
         for (const vid of videos) {
+          const catalogMatch = findCatalogMatch(vid);
+          if (!catalogMatch && isAlternateOfCatalogMovie(vid)) {
+            // e.g. sintel.mkv next to the catalog's sintel.mp4: same movie, no extra card
+            continue;
+          }
+          if (catalogMatch) {
+            claimedCatalogMovies.add(catalogMatch);
+            catalogMatch.videoFile = vid.file;
+            const pickedSub = findPickedSubtitle(catalogMatch, vid);
+            if (pickedSub) {
+              catalogMatch.subtitleFile = pickedSub;
+              catalogMatch.subtitleName = pickedSub.name;
+            }
+            const pickedPoster = state.posterIndex.get(getNormalizedBaseKey(catalogMatch.title || '')) || null;
+            if (pickedPoster && pickedPoster.url) catalogMatch.posterUrl = pickedPoster.url;
+            continue;
+          }
           const baseKey = getNormalizedBaseKey(vid.file.name);
           const parsed = cleanFilenameTitle(vid.file.name);
           const sidecar = sidecarByKey.get(baseKey) || null;
@@ -2173,6 +2560,66 @@ window.MOVIE_CATALOG = [
         }
 
         els.detailWatchedLabel.textContent = prog.watched ? 'Watched ✓ (Mark Unwatched)' : 'Mark Watched';
+        updateTrailerButton(movie);
+      }
+
+      // ---- Trailer ----
+      const TRAILER_OFFLINE_TIP = 'Trailer needs internet';
+
+      function updateTrailerButton(movie) {
+        const wrap = document.getElementById('detail-trailer-wrap');
+        const btn = document.getElementById('detail-trailer-btn');
+        if (!wrap || !btn) return;
+        const key = movie && movie.trailerKey;
+        wrap.style.display = key ? 'inline-flex' : 'none';
+        const offline = navigator.onLine === false;
+        btn.disabled = offline;
+        wrap.title = offline ? TRAILER_OFFLINE_TIP : 'Play trailer';
+        btn.title = offline ? TRAILER_OFFLINE_TIP : 'Play trailer';
+      }
+
+      function trailerOpen() {
+        const modal = document.getElementById('trailer-modal');
+        return Boolean(modal && modal.classList.contains('open'));
+      }
+
+      function openTrailer() {
+        const movie = state.selectedMovie;
+        if (!movie || !movie.trailerKey) return;
+        if (navigator.onLine === false) { showToast(TRAILER_OFFLINE_TIP); return; }
+        // file:// pages have a null origin, which YouTube embeds reject (error 153), so open YouTube in a new tab.
+        if (location.protocol === 'file:') {
+          const w = window.open('https://www.youtube.com/watch?v=' + encodeURIComponent(movie.trailerKey), '_blank', 'noopener');
+          if (!w) showToast('Could not open the trailer (popup blocked)');
+          return;
+        }
+        document.getElementById('trailer-frame').src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(movie.trailerKey) + '?autoplay=1&rel=0';
+        document.getElementById('trailer-title').textContent = movie.title + ' — Trailer';
+        document.getElementById('trailer-modal').classList.add('open');
+        document.getElementById('close-trailer-btn').focus();
+      }
+
+      function closeTrailer() {
+        if (!trailerOpen()) return false;
+        document.getElementById('trailer-modal').classList.remove('open');
+        document.getElementById('trailer-frame').src = 'about:blank';
+        const btn = document.getElementById('detail-trailer-btn');
+        if (btn && btn.offsetParent) btn.focus();
+        return true;
+      }
+
+      function wireTrailer() {
+        const btn = document.getElementById('detail-trailer-btn');
+        if (btn) btn.addEventListener('click', openTrailer);
+        const close = document.getElementById('close-trailer-btn');
+        if (close) close.addEventListener('click', closeTrailer);
+        const modal = document.getElementById('trailer-modal');
+        if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeTrailer(); });
+        window.addEventListener('online', () => { if (state.selectedMovie) updateTrailerButton(state.selectedMovie); });
+        window.addEventListener('offline', () => { if (state.selectedMovie) updateTrailerButton(state.selectedMovie); });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && trailerOpen()) { e.stopPropagation(); e.preventDefault(); closeTrailer(); }
+        }, true);
       }
 
       // ======================================================================
@@ -3071,6 +3518,32 @@ window.MOVIE_CATALOG = [
         return m + 'm';
       }
 
+      // Pick the best YouTube video: official Trailer, then Trailer, Teaser, other; English first.
+      function pickTrailer(videos) {
+        const list = (Array.isArray(videos) ? videos : []).filter((v) => v && v.site === 'YouTube' && v.key && /^[A-Za-z0-9_-]{6,20}$/.test(v.key));
+        if (!list.length) return '';
+        const rank = (v) => {
+          const type = String(v.type || '').toLowerCase();
+          if (type === 'trailer') return v.official ? 0 : 1;
+          if (type === 'teaser') return 2;
+          return 3;
+        };
+        const english = (v) => (v.iso_639_1 === 'en' ? 0 : 1);
+        list.sort((a, b) => rank(a) - rank(b) || english(a) - english(b));
+        return list[0].key;
+      }
+
+      async function tmdbTrailerKey(movieId, key) {
+        if (!movieId) return '';
+        try {
+          const data = await tmdbGet('/movie/' + movieId + '/videos', {}, key);
+          return pickTrailer(data && data.results);
+        } catch (e) {
+          if (/rejected/.test(e.message || '')) throw e;
+          return '';
+        }
+      }
+
       async function tmdbFetchMeta(title, year, key) {
         const params = { query: title };
         if (year) params.year = year;
@@ -3090,7 +3563,8 @@ window.MOVIE_CATALOG = [
             year: year || String(chosen.release_date || '').slice(0, 4),
             runtime: libRuntime(details && details.runtime),
             synopsis: String((details && details.overview) || chosen.overview || '').trim(),
-            tmdb_id: chosen.id || null
+            tmdb_id: chosen.id || null,
+            trailerKey: await tmdbTrailerKey(chosen.id, key)
           },
           posterPath
         };
@@ -3318,6 +3792,15 @@ window.MOVIE_CATALOG = [
               } else if (!libLooksLikeRelease(item)) {
                 notes.push('home video: no online lookup');
               }
+              if (onlineOk && settings.tmdbEnabled && settings.tmdbKey && meta && meta.tmdb_id && typeof meta.trailerKey !== 'string' && stick.writable) {
+                // Metadata cached before trailers were supported: add the trailer id.
+                try {
+                  meta = Object.assign({}, meta, { trailerKey: await tmdbTrailerKey(meta.tmdb_id, settings.tmdbKey) });
+                  await libWriteFile(posterDir, metaName, JSON.stringify(meta, null, 2) + '\n');
+                } catch (e) {
+                  notes.push(e.message || 'trailer lookup failed');
+                }
+              }
               if (posterHandle) postersSaved++;
 
               let best = await libBestSubtitle(item);
@@ -3366,6 +3849,7 @@ window.MOVIE_CATALOG = [
                 posterUrl: posterHandle ? libUrlPath('posters/' + posterName) : '',
                 subtitleUrl: subRel ? libUrlPath(subRel) : '',
                 subtitleName: subName,
+                trailerKey: (meta && typeof meta.trailerKey === 'string') ? meta.trailerKey : '',
                 _videoHandle: item.video,
                 _subHandle: best ? best.handle : null
               });
@@ -3546,6 +4030,7 @@ window.MOVIE_CATALOG = [
         }
         GP.padIndex = pad.index;
         try { gpHandle(pad, ts || performance.now()); } catch (e) { console.warn('Controller handling error', e); }
+        try { updateControllerMapLive(pad); } catch (e) { /* diagram highlight is optional */ }
         GP.raf = requestAnimationFrame(gpLoop);
       }
 
@@ -3559,6 +4044,7 @@ window.MOVIE_CATALOG = [
         if (els.playerOverlay.classList.contains('open')) return 'player';
         const modalIds = ['settings-modal', 'refresh-modal', 'help-modal', 'schema-modal'];
         if (modalIds.some((id) => { const m = document.getElementById(id); return m && m.classList.contains('open'); })) return 'modal';
+        if (trailerOpen()) return 'trailer';
         if (els.detailView.classList.contains('open')) return 'detail';
         return 'library';
       }
@@ -3646,8 +4132,14 @@ window.MOVIE_CATALOG = [
           return;
         }
 
+        if (mode === 'trailer') {
+          if (b || a || start || y) closeTrailer();
+          return;
+        }
+
         if (mode === 'detail') {
           if (a) els.detailPlayBtn.click();
+          if (y) openTrailer();
           if (b) closeDetailView();
           if (x && state.selectedMovie) els.detailWatchedBtn.click();
           if (view) openSettings();
@@ -3837,17 +4329,55 @@ window.MOVIE_CATALOG = [
         gpOsdTimer = setTimeout(() => osd.classList.remove('visible'), 1200);
       }
 
+      function wireControllerMap() {
+        const wrap = document.getElementById('controller-map');
+        if (!wrap) return;
+        document.querySelectorAll('.cmap-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const mode = chip.getAttribute('data-cmap-mode');
+            wrap.setAttribute('data-mode', mode);
+            document.querySelectorAll('.cmap-chip').forEach((c) => {
+              const on = c === chip;
+              c.classList.toggle('active', on);
+              c.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+          });
+        });
+      }
+
+      function updateControllerMapLive(pad) {
+        const wrap = document.getElementById('controller-map');
+        if (!wrap || !els.helpModal.classList.contains('open')) return;
+        const on = new Set();
+        if (pad) {
+          for (let i = 0; i <= 15; i++) {
+            if (i >= 12 || gpPressed(pad, i)) {
+              if (gpPressed(pad, i)) on.add(String(i));
+            }
+          }
+          const ax = pad.axes || [];
+          if (Math.abs(ax[0] || 0) > GP.DEADZONE || Math.abs(ax[1] || 0) > GP.DEADZONE) on.add('stick-l');
+          if (Math.abs(ax[2] || 0) > GP.DEADZONE || Math.abs(ax[3] || 0) > GP.DEADZONE) on.add('stick-r');
+          if ([12, 13, 14, 15].some((i) => gpPressed(pad, i))) on.add('dpad');
+        }
+        wrap.querySelectorAll('[data-gp]').forEach((el) => {
+          el.classList.toggle('cmap-live', on.has(el.getAttribute('data-gp')));
+        });
+      }
+
       function initGamepad() {
         // A pad already connected before load is only exposed after a button press;
         // check once, and let gamepadconnected start polling otherwise.
         const existing = gpPads().find((p) => p && p.connected);
         if (existing) gpStart(existing.index);
         document.addEventListener('mousedown', () => gpClearFocus(), { passive: true });
+        wireControllerMap();
       }
 
       // Boot (after the optional catalog.js probe/loader settles)
       (window.__catalogReady || Promise.resolve()).then(async () => {
         wireLibraryTools();
+        wireTrailer();
         initGamepad();
         await initCatalog();
         await restoreStickHandle();

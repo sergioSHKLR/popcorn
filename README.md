@@ -37,7 +37,7 @@ There is no separate script to run. Use a Chromium browser such as Chrome or Edg
    - finds the best English subtitle beside the video or in a `Subs/` folder, ignores files named for other languages, and treats a track with 80 or more cues as complete;
    - copies a fuller subtitle from `Subs/` to `<video name>.srt` beside the video when the file there is missing or short;
    - removes ASS positioning tags and stray `an8` markers from `.srt` files;
-   - if a TMDb key is saved in Settings, looks up runtime, synopsis and a poster, caches the details as `posters/<folder>.json`, and saves the poster as `posters/<folder>.jpg`;
+   - if a TMDb key is saved in Settings, looks up runtime, synopsis, a poster and a YouTube trailer id, caches the details as `posters/<folder>.json`, and saves the poster as `posters/<folder>.jpg`;
    - removes posters and cached details for movies no longer on the stick;
    - writes `catalog.js` at the stick root and reloads the shelf.
 
@@ -51,6 +51,12 @@ Open **Settings** to enter your own keys. They are stored only in this browser (
 
 - **TMDb**: an API key (v3) or read access token (v4), from your TMDb account's API settings: https://www.themoviedb.org/settings/api
 - **OpenSubtitles**: an API key, plus optional username and password, from https://www.opensubtitles.com/en/consumers. Downloading missing English subtitles is optional and off by default. Downloaded files are saved as `<video name>.en.srt` beside the video.
+
+## Trailers
+
+When a TMDb key is set, **Refresh library** also asks TMDb for the movie's videos and stores the best YouTube trailer id as `trailerKey` in `posters/<folder>.json` and in `catalog.js`. It prefers an official Trailer, then any Trailer, then a Teaser, with English videos first. Details cached by an older refresh get the trailer id added on the next refresh. Catalogs without `trailerKey` still work; the button is simply hidden.
+
+The details page shows a **Trailer** button only when the movie has a `trailerKey`. Over `http://` or `https://` (for example GitHub Pages) it opens a player with a youtube-nocookie.com embed, and closing it stops playback. When `index.html` is opened directly as `file://`, YouTube refuses embedded playback, so the button opens the trailer on youtube.com in a new tab instead. Without an internet connection the button is disabled and its tooltip says "Trailer needs internet".
 
 ## Subtitles during playback
 
@@ -76,6 +82,9 @@ Chrome does not let a `file://` page read neighbouring files directly. If `index
 | Library | View | Open Settings |
 | Details | A | Play or Resume |
 | Details | B | Back |
+| Details | X | Toggle Watched |
+| Details | Y | Play the trailer (if the movie has one) |
+| Trailer | B, A, Y or Start | Close the trailer |
 | Player | A or Start | Play / pause |
 | Player | D-pad left / right | Seek -10 s / +10 s |
 | Player | LT / RT | Seek -30 s / +30 s |
