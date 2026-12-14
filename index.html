@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USB Cinema — Offline Media Deck</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET (ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================== */
+    :root {
+      --bg-canvas: #090a0d;
+      --bg-surface: #12151c;
+      --bg-elevated: #191e28;
+      --bg-glass: rgba(18, 21, 28, 0.86);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-focus: #38bdf8;
+      --accent-primary: #38bdf8;
+      --accent-primary-glow: rgba(56, 189, 248, 0.35);
+      --accent-play: #e50914;
+      --accent-play-hover: #f6121d;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --shadow-card: 0 12px 30px -10px rgba(0, 0, 0, 0.75);
+      --shadow-focus: 0 22px 45px -10px rgba(0, 0, 0, 0.92), 0 0 0 2.5px var(--border-focus), 0 0 28px var(--accent-primary-glow);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-canvas);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262d3d;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #384359;
+    }
+
+    /* ==========================================================================
+       2. TOP NAVIGATION BAR
+       ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px clamp(16px, 3vw, 40px);
+      background: rgba(9, 10, 13, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #e50914 0%, #991b1b 100%);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 16px rgba(229, 9, 20, 0.4);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-offline {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-primary);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .help-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: transparent;
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .help-btn:hover,
+    .help-btn:focus-visible {
+      color: var(--text-primary);
+      border-color: var(--accent-primary);
+      outline: none;
+    }
+
+    .help-btn svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-surface);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .tab-count {
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      width: 15px;
+      height: 15px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 12px 8px 34px;
+      font-size: 0.85rem;
+      width: 200px;
+      transition: border-color 0.2s, width 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      width: 240px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-elevated);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-accent {
+      background: var(--accent-primary);
+      color: #041019;
+    }
+
+    .btn-accent:hover {
+      filter: brightness(1.1);
+    }
+
+    /* ==========================================================================
+       3. SOURCE STATUS STRIP
+       ========================================================================== */
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px clamp(16px, 3vw, 40px);
+      background: rgba(18, 21, 28, 0.55);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+      flex-shrink: 0;
+    }
+
+    .status-dot.demo {
+      background: #f59e0b;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+    }
+
+    .kbd-hints {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       4. FULL POSTER DECK GRID (POPCORN TIME STYLE)
+       ========================================================================== */
+    .deck-container {
+      padding: 28px clamp(16px, 3vw, 40px) 64px;
+      max-width: 1920px;
+      margin: 0 auto;
+    }
+
+    .poster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 26px 22px;
+    }
+
+    @media (min-width: 1440px) {
+      .poster-grid {
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 30px 26px;
+      }
+    }
+
+    .poster-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+      cursor: pointer;
+      outline: none;
+      user-select: none;
+    }
+
+    .poster-card:hover,
+    .poster-card:focus-visible,
+    .poster-card.is-focused {
+      transform: scale(1.06);
+      z-index: 10;
+    }
+
+    .poster-card:hover .poster-art-wrap,
+    .poster-card:focus-visible .poster-art-wrap,
+    .poster-card.is-focused .poster-art-wrap {
+      box-shadow: var(--shadow-focus);
+    }
+
+    .poster-art-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-elevated);
+      box-shadow: var(--shadow-card);
+      transition: box-shadow 0.22s ease;
+    }
+
+    .poster-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Fallback Generated Poster Art when no JPG/PNG is present */
+    .poster-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px;
+      background: linear-gradient(155deg, #1e293b 0%, #0f172a 55%, #090a0d 100%);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .poster-fallback-tag {
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .poster-fallback-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    /* Top Corner Badges (CC / Watched) */
+    .card-badges {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .pill-badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(9, 10, 13, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+    }
+
+    .pill-watched {
+      background: rgba(34, 197, 94, 0.88);
+      color: #03150a;
+      border: none;
+    }
+
+    /* Hover / Focus Quick-Info Overlay */
+    .card-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(9, 10, 13, 0.96) 0%, rgba(9, 10, 13, 0.45) 55%, transparent 100%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 14px;
+    }
+
+    .poster-card:hover .card-overlay,
+    .poster-card:focus-visible .card-overlay,
+    .poster-card.is-focused .card-overlay {
+      opacity: 1;
+    }
+
+    .overlay-play-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent-play);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      margin: auto;
+      box-shadow: 0 8px 20px rgba(229, 9, 20, 0.55);
+      transform: translateY(6px);
+      transition: transform 0.2s ease;
+    }
+
+    .poster-card:hover .overlay-play-circle,
+    .poster-card:focus-visible .overlay-play-circle,
+    .poster-card.is-focused .overlay-play-circle {
+      transform: translateY(0);
+    }
+
+    .overlay-meta {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Resume Progress Bar along bottom edge of poster */
+    .card-progress-track {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .card-progress-fill {
+      height: 100%;
+      background: var(--accent-play);
+    }
+
+    /* Card Footer Below Poster */
+    .card-footer {
+      padding: 10px 4px 2px;
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .empty-state h3 {
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    /* ==========================================================================
+       5. SECOND-PAGE MOVIE DETAIL VIEW
+       ========================================================================== */
+    .detail-view {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--bg-canvas);
+      overflow-y: auto;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .detail-view.open {
+      display: block;
+      opacity: 1;
+    }
+
+    .detail-backdrop {
+      position: fixed;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      filter: blur(42px) brightness(0.28) saturate(1.2);
+      transform: scale(1.12);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .detail-vignette {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 70% 25%, rgba(9, 10, 13, 0.35) 0%, rgba(9, 10, 13, 0.94) 85%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .detail-nav {
+      padding: 20px clamp(16px, 4vw, 48px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.18s ease;
+    }
+
+    .btn-back:hover {
+      background: rgba(255, 255, 255, 0.16);
+      transform: translateX(-2px);
+    }
+
+    .detail-content {
+      max-width: 1200px;
+      margin: 12px auto 64px;
+      padding: 0 clamp(16px, 4vw, 48px);
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 44px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .detail-content {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+      .detail-poster-col {
+        max-width: 240px;
+        margin: 0 auto;
+      }
+    }
+
+    .detail-poster-card {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      background: var(--bg-elevated);
+    }
+
+    .detail-poster-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .detail-info-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .detail-title {
+      font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+    }
+
+    .detail-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .meta-chip {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+    }
+
+    .meta-chip.sub-ready {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--accent-primary);
+    }
+
+    .detail-synopsis {
+      font-size: 1.02rem;
+      line-height: 1.65;
+      color: #cbd5e1;
+      max-width: 68ch;
+    }
+
+    .detail-file-box {
+      background: rgba(18, 21, 28, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .btn-play-hero {
+      background: var(--accent-play);
+      color: #ffffff;
+      padding: 14px 28px;
+      border-radius: var(--radius-md);
+      font-size: 1rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(229, 9, 20, 0.45);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+
+    .btn-play-hero:hover {
+      background: var(--accent-play-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-detail-secondary {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+      padding: 13px 20px;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.16s ease;
+    }
+
+    .btn-detail-secondary:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* ==========================================================================
+       6. FULL-VIEWPORT HTML5 VIDEO PLAYER OVERLAY
+       ========================================================================== */
+    .player-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: #000000;
+      display: none;
+      flex-direction: column;
+    }
+
+    .player-overlay.open {
+      display: flex;
+    }
+
+    .player-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      padding: 18px 24px;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88) 0%, transparent 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: opacity 0.25s ease;
+    }
+
+    .player-overlay.controls-hidden .player-header {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .player-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .player-movie-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .player-controls-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .video-stage {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      max-height: 100vh;
+      object-fit: contain;
+      background: #000;
+    }
+
+    /* High-legibility TV Subtitle Styling */
+    video::cue {
+      font-family: var(--font-sans);
+      font-size: clamp(1.1rem, 2.2vw, 1.85rem);
+      font-weight: 600;
+      color: #ffffff;
+      background-color: rgba(0, 0, 0, 0.72);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+      line-height: 1.35;
+    }
+
+    /* ==========================================================================
+       7. SCRAPER HELPER MODAL & TOASTS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-lg);
+      max-width: 680px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .help-card {
+      max-width: 640px;
+      max-height: min(86vh, 780px);
+      overflow: auto;
+    }
+
+    .help-section h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .help-section p,
+    .help-section li {
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .help-section p + p,
+    .help-section ul {
+      margin-top: 8px;
+    }
+
+    .help-section ul {
+      padding-left: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .help-section + .help-section {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 14px;
+    }
+
+    .help-section code {
+      color: var(--accent-primary);
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .code-block {
+      background: #07080b;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .toast-rack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--bg-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      font-weight: 500;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Optional auto-loaded catalog generated by your Linux scraper on the USB drive -->
+  <script src="./catalog.js" onerror="window.__NO_CATALOG_JS = true;"></script>
+
+  <!-- ========================================================================
+       TOP HEADER BAR
+       ======================================================================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">
+          USB Cinema
+          <span class="badge-offline">100% Offline</span>
+          <button type="button" id="open-help-btn" class="help-btn" title="How this stick works" aria-label="How this stick works">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M9.5 9a2.5 2.5 0 1 1 3.2 2.4c-.7.3-1.2.9-1.2 1.6V14"/>
+              <circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean Local-Only Filter Tabs (No Trending / No Torrent Tabs) -->
+    <nav class="filter-tabs" aria-label="Library Filters">
+      <button type="button" class="tab-btn active" data-filter="all">
+        All <span class="tab-count" id="count-all">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-filter="unwatched">
+        Unwatched <span class="tab-count" id="count-unwatched">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-filter="resume">
+        Resume <span class="tab-count" id="count-resume">0</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="search" id="search-input" class="search-input" placeholder="Filter titles..." aria-label="Filter titles" />
+      </div>
+
+      <button type="button" id="scan-usb-btn" class="btn btn-accent" title="Select your USB movies/ folder (merges with existing library)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span>Add Movies Folder</span>
+      </button>
+
+      <button type="button" id="scan-posters-btn" class="btn btn-secondary" title="Select your USB posters/ folder to pair artwork">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>
+        </svg>
+        <span>Add Posters Folder</span>
+      </button>
+
+      <button type="button" id="select-files-btn" class="btn btn-secondary" title="Select all MP4, poster, and SRT files directly (Recommended for Android OTG)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
+        </svg>
+        <span>Select Files (Android)</span>
+      </button>
+
+      <button type="button" id="clear-library-btn" class="btn btn-secondary" title="Clear indexed USB movies and posters">
+        <span>Clear Library</span>
+      </button>
+
+      <button type="button" id="open-schema-btn" class="btn btn-secondary" title="Linux scraper integration snippet">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+        </svg>
+        <span>Scraper Schema</span>
+      </button>
+    </div>
+
+    <!-- Fallback hidden directory inputs for browsers without showDirectoryPicker -->
+    <input type="file" id="fallback-dir-input" class="hidden-input" webkitdirectory directory multiple />
+    <input type="file" id="fallback-posters-input" class="hidden-input" webkitdirectory directory multiple accept="image/*,.jpg,.jpeg,.png,.webp" />
+    <!-- Flat multi-file picker for Android OTG where directory recursion returns 0 files -->
+    <input type="file" id="android-files-input" class="hidden-input" multiple accept="video/*,.mp4,.mkv,.webm,.m4v,.mov,image/*,.jpg,.jpeg,.png,.webp,.srt,.vtt,.json" />
+  </header>
+
+  <!-- ========================================================================
+       SOURCE & KEYBOARD NAVIGATION STATUS STRIP
+       ======================================================================== -->
+  <div class="status-strip">
+    <div class="status-left">
+      <span id="source-dot" class="status-dot demo"></span>
+      <span id="source-label">Demo Library Loaded — Click "Open USB Folder" or drop catalog.js onto USB root</span>
+    </div>
+    <div class="kbd-hints">
+      <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+      <span><kbd>Enter</kbd> Details</span>
+      <span><kbd>Esc</kbd> Back</span>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MAIN VIEW: FULL DECK OF MOVIE POSTERS
+       ======================================================================== -->
+  <main class="deck-container" id="deck-view">
+    <div class="poster-grid" id="poster-grid" role="list"></div>
+
+    <div class="empty-state" id="empty-state" style="display: none;">
+      <h3>No matching movies found</h3>
+      <p>Try clearing your search filter, switching tabs, or selecting your USB movie directory.</p>
+      <button type="button" id="reset-filter-btn" class="btn btn-secondary">Show All Movies</button>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       SECOND PAGE: MOVIE DETAIL VIEW
+       ======================================================================== -->
+  <section class="detail-view" id="detail-view" aria-modal="true" role="dialog" aria-labelledby="detail-title">
+    <div class="detail-backdrop" id="detail-backdrop"></div>
+    <div class="detail-vignette"></div>
+
+    <nav class="detail-nav">
+      <button type="button" id="detail-back-btn" class="btn-back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+        <span>Back to Library</span>
+      </button>
+      <span class="kbd-hints"><kbd>Enter</kbd> Play &nbsp;•&nbsp; <kbd>Esc</kbd> Back</span>
+    </nav>
+
+    <div class="detail-content">
+      <div class="detail-poster-col">
+        <div class="detail-poster-card" id="detail-poster-slot"></div>
+      </div>
+
+      <div class="detail-info-col">
+        <h1 class="detail-title" id="detail-title">Movie Title</h1>
+
+        <div class="detail-meta-row" id="detail-meta-row"></div>
+
+        <p class="detail-synopsis" id="detail-synopsis"></p>
+
+        <div class="detail-file-box" id="detail-file-box"></div>
+
+        <div class="detail-actions">
+          <button type="button" id="detail-play-btn" class="btn-play-hero">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            <span id="detail-play-label">Play Movie</span>
+          </button>
+
+          <button type="button" id="detail-restart-btn" class="btn-detail-secondary" style="display: none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+            </svg>
+            <span>Start Over</span>
+          </button>
+
+          <button type="button" id="detail-watched-btn" class="btn-detail-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span id="detail-watched-label">Mark Watched</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       FULLSCREEN HTML5 VIDEO PLAYER OVERLAY (WITH ON-THE-FLY .SRT -> .VTT)
+       ======================================================================== -->
+  <div class="player-overlay" id="player-overlay">
+    <div class="player-header" id="player-header">
+      <div class="player-title-wrap">
+        <button type="button" id="player-close-btn" class="btn-back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          <span>Exit Player</span>
+        </button>
+        <div class="player-movie-title" id="player-movie-title">Now Playing</div>
+      </div>
+
+      <div class="player-controls-right">
+        <button type="button" id="player-cc-btn" class="btn btn-secondary">
+          CC: On
+        </button>
+        <button type="button" id="player-fs-btn" class="btn btn-secondary">
+          Fullscreen
+        </button>
+      </div>
+    </div>
+
+    <div class="video-stage">
+      <video id="video-element" controls playsinline preload="metadata"></video>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       HELP
+       ======================================================================== -->
+  <div class="modal-backdrop" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-card help-card">
+      <div class="modal-header">
+        <h2 id="help-title" style="font-size: 1.1rem; font-weight: 700;">How this stick works</h2>
+        <button type="button" id="close-help-btn" class="btn btn-secondary" style="padding: 6px 10px;">Esc</button>
+      </div>
+
+      <section class="help-section">
+        <h3>Watch</h3>
+        <p>Open <code>index.html</code> from the stick. The shelf loads from <code>catalog.js</code> with the network off. Posters, synopsis, and subtitles are already in that file.</p>
+        <ul>
+          <li>The search box narrows the shelf by title.</li>
+          <li><strong>All</strong> is the whole queue. <strong>Unwatched</strong> hides a movie you marked watched. <strong>Resume</strong> shows one you paused after the opening.</li>
+          <li>Click a poster, or move with the arrow keys and press <kbd>Enter</kbd>. <kbd>Enter</kbd> again plays. <kbd>Esc</kbd> leaves the player, then the details, then this guide.</li>
+          <li>Subtitles start on when a track exists. Press <kbd>C</kbd>, or the CC button, to turn them off.</li>
+          <li><kbd>Left</kbd> and <kbd>Right</kbd> skip 10 seconds. <kbd>F</kbd> toggles fullscreen. <kbd>Space</kbd> pauses.</li>
+          <li>The player plays MP4. An MKV file on the stick opens in VLC.</li>
+        </ul>
+      </section>
+
+      <section class="help-section">
+        <h3>Add a movie</h3>
+        <p>On the computer, put the video in <code>Movies/Title (Year)/</code> and run <code>getsubs</code>. Online, that fetches a poster and English subtitles, then rewrites <code>catalog.js</code>. A movie that already has a full English track is left alone. A short subtitle beside the video is replaced when <code>Subs/</code> has a fuller one, so VLC and this page use the same file.</p>
+        <p>Transmission can do the move. Add the magnet there. When the download finishes and this stick is plugged in, the video lands in <code>Movies/</code> and <code>getsubs</code> runs. If the stick was unplugged, plug it in and run <code>getsubs</code>. The login for Transmission’s remote API is in <code>~/.config/transmission/rpc.env</code> on that computer.</p>
+      </section>
+
+      <section class="help-section">
+        <h3>After you watch it</h3>
+        <p>Delete that movie’s folder under <code>Movies/</code>, then run <code>getsubs</code>. The card leaves the shelf, and the poster and saved notes in <code>posters/</code> are removed with it.</p>
+      </section>
+
+      <section class="help-section">
+        <h3>The two commands</h3>
+        <ul>
+          <li><code>getsubs</code> fills in missing subtitles, refreshes posters, and writes <code>catalog.js</code>.</li>
+          <li><code>getsubs --catalog</code> rewrites the shelf and posters without asking for subtitles again.</li>
+        </ul>
+        <p>Reload this page after either command.</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       SCRAPER INTEGRATION SCHEMA MODAL
+       ======================================================================== -->
+  <div class="modal-backdrop" id="schema-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 style="font-size: 1.1rem; font-weight: 700;">Auto-Load Without Clicking: Scraper Manifest</h2>
+        <button type="button" id="close-schema-btn" class="btn btn-secondary" style="padding: 6px 10px;">Esc</button>
+      </div>
+      <p style="font-size: 0.86rem; color: var(--text-secondary);">
+        <code>getsubs</code> writes <code style="color: var(--accent-primary);">catalog.js</code> next to this file.
+        Opening <code>index.html</code> from the stick loads every poster, synopsis, and subtitle with no folder prompt.
+        Subtitle text is stored in the catalog because a <code>file://</code> page cannot <code>fetch</code> a neighboring <code>.srt</code>.
+        Posters are <code>posters/&lt;folder name&gt;.jpg</code>, matched to <code>Movies/&lt;Title (Year)&gt;/</code>.
+      </p>
+      <pre class="code-block" id="scraper-code-snippet">/* catalog.js — written by getsubs */
+window.MOVIE_CATALOG = [
+  {
+    "id": "Movies/Edge of Tomorrow (2014)/Edge.of.Tomorrow.2014.720p.BluRay.x264.YIFY.mp4",
+    "title": "Edge of Tomorrow",
+    "year": "2014",
+    "runtime": "1h 53m",
+    "quality": "720p BluRay",
+    "synopsis": "A soldier fighting aliens gets to relive the same day over and over.",
+    "videoUrl": "Movies/Edge%20of%20Tomorrow%20%282014%29/Edge.of.Tomorrow.2014.720p.BluRay.x264.YIFY.mp4",
+    "posterUrl": "posters/Edge%20of%20Tomorrow%20%282014%29.jpg",
+    "subtitleUrl": "Movies/Edge%20of%20Tomorrow%20%282014%29/Edge.of.Tomorrow.2014.720p.BluRay.x264.YIFY.srt",
+    "subtitleName": "Edge.of.Tomorrow.2014.720p.BluRay.x264.YIFY.srt",
+    "subtitleText": "1\n00:00:37,640 --> 00:00:38,801\nStart talking.\n"
+  }
+];</pre>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" id="copy-schema-btn" class="btn btn-accent">Copy Python Snippet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-rack" id="toast-rack"></div>
+
+  <!-- ========================================================================
+       APPLICATION SCRIPT
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ======================================================================
+      // 1. BUILT-IN OFFLINE DEMO LIBRARY (SVG DATA POSTERS - ZERO NETWORK)
+      // ======================================================================
+      function makeSvgPoster(title, subtitle, c1, c2) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="600" fill="url(#g)"/>
+          <circle cx="320" cy="110" r="140" fill="rgba(255,255,255,0.06)"/>
+          <rect x="28" y="34" width="96" height="26" rx="6" fill="rgba(0,0,0,0.45)"/>
+          <text x="42" y="51" fill="#e2e8f0" font-family="sans-serif" font-size="12" font-weight="700">USB LOCAL</text>
+          <text x="32" y="495" fill="#ffffff" font-family="sans-serif" font-size="30" font-weight="800">${title}</text>
+          <text x="32" y="532" fill="#cbd5e1" font-family="sans-serif" font-size="16" font-weight="500">${subtitle}</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      const DEMO_MOVIES = [
+        {
+          id: 'demo-dune-2',
+          title: 'Dune: Part Two',
+          year: '2024',
+          runtime: '2h 46m',
+          quality: '1080p MP4',
+          synopsis: 'Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family. Facing a choice between the love of his life and the fate of the known universe, he endeavors to prevent a terrible future.',
+          posterUrl: makeSvgPoster('DUNE: PART TWO', '2024 • Sci-Fi / Adventure', '#9a3412', '#090a0d'),
+          videoUrl: '',
+          subtitleName: 'Dune.Part.Two.2024.en.srt',
+          isDemo: true
+        },
+        {
+          id: 'demo-blade-runner',
+          title: 'Blade Runner 2049',
+          year: '2017',
+          runtime: '2h 44m',
+          quality: '1080p MP4',
+          synopsis: 'Young Blade Runner K’s discovery of a long-buried secret leads him to track down former Blade Runner Rick Deckard, who has been missing for thirty years.',
+          posterUrl: makeSvgPoster('BLADE RUNNER 2049', '2017 • Neo-Noir / Sci-Fi', '#0369a1', '#090a0d'),
+          videoUrl: '',
+          subtitleName: 'Blade.Runner.2049.en.srt',
+          isDemo: true
+        },
+        {
+          id: 'demo-arrival',
+          title: 'Arrival',
+          year: '2016',
+          runtime: '1h 56m',
+          quality: '1080p MP4',
+          synopsis: 'A linguist works with the military to communicate with alien lifeforms after twelve mysterious spacecraft appear around the world.',
+          posterUrl: makeSvgPoster('ARRIVAL', '2016 • Sci-Fi / Drama', '#334155', '#090a0d'),
+          videoUrl: '',
+          subtitleName: 'Arrival.2016.en.srt',
+          isDemo: true
+        },
+        {
+          id: 'demo-interstellar',
+          title: 'Interstellar',
+          year: '2014',
+          runtime: '2h 49m',
+          quality: '4K HDR',
+          synopsis: 'When Earth becomes uninhabitable in the future, a farmer and ex-NASA pilot is tasked to pilot a spacecraft, along with a team of researchers, to find a new planet for humans.',
+          posterUrl: makeSvgPoster('INTERSTELLAR', '2014 • Space / Drama', '#1e3a8a', '#090a0d'),
+          videoUrl: '',
+          subtitleName: 'Interstellar.2014.en.srt',
+          isDemo: true
+        },
+        {
+          id: 'demo-sicario',
+          title: 'Sicario',
+          year: '2015',
+          runtime: '2h 01m',
+          quality: '1080p MP4',
+          synopsis: 'An idealistic FBI agent is enlisted by a government task force to aid in the escalating war against drugs at the border area between the U.S. and Mexico.',
+          posterUrl: makeSvgPoster('SICARIO', '2015 • Crime / Thriller', '#713f12', '#090a0d'),
+          videoUrl: '',
+          subtitleName: 'Sicario.2015.en.srt',
+          isDemo: true
+        },
+        {
+          id: 'demo-mad-max',
+          title: 'Mad Max: Fury Road',
+          year: '2015',
+          runtime: '2h 00m',
+          quality: '1080p MP4',
+          synopsis: 'In a post-apocalyptic wasteland, a woman rebels against a tyrannical ruler in search for her homeland with the aid of a group of female prisoners and a drifter named Max.',
+          posterUrl: makeSvgPoster('FURY ROAD', '2015 • Action / Sci-Fi', '#b91c1c', '#090a0d'),
+          videoUrl: '',
+          subtitleName: 'Mad.Max.Fury.Road.en.srt',
+          isDemo: true
+        }
+      ];
+
+      // ======================================================================
+      // 2. APPLICATION STATE & STORAGE KEYS
+      // ======================================================================
+      const PROGRESS_STORAGE_KEY = 'usb_cinema_progress_v1';
+
+      const state = {
+        movies: [],
+        posterIndex: new Map(), // normalizedKey -> { url, name, isObjectUrl }
+        subtitleIndex: new Map(), // normalizedKey -> { file, url, name }
+        filteredMovies: [],
+        activeFilter: 'all', // 'all' | 'unwatched' | 'resume'
+        searchQuery: '',
+        focusedIndex: 0,
+        selectedMovie: null,
+        sourceMode: 'demo', // 'demo' | 'catalog' | 'directory'
+        progressMap: loadProgressMap(),
+        activeObjectUrls: [],
+        playerSubTrackUrl: null,
+        controlsHideTimer: null
+      };
+
+      function loadProgressMap() {
+        try {
+          return JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY) || '{}');
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveProgressMap() {
+        try {
+          localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(state.progressMap));
+        } catch (e) {
+          // Ignore storage quota errors
+        }
+      }
+
+      // ======================================================================
+      // 3. DOM REFERENCES
+      // ======================================================================
+      const els = {
+        posterGrid: document.getElementById('poster-grid'),
+        emptyState: document.getElementById('empty-state'),
+        searchInput: document.getElementById('search-input'),
+        tabBtns: document.querySelectorAll('.tab-btn'),
+        countAll: document.getElementById('count-all'),
+        countUnwatched: document.getElementById('count-unwatched'),
+        countResume: document.getElementById('count-resume'),
+        scanUsbBtn: document.getElementById('scan-usb-btn'),
+        scanPostersBtn: document.getElementById('scan-posters-btn'),
+        selectFilesBtn: document.getElementById('select-files-btn'),
+        clearLibraryBtn: document.getElementById('clear-library-btn'),
+        fallbackDirInput: document.getElementById('fallback-dir-input'),
+        fallbackPostersInput: document.getElementById('fallback-posters-input'),
+        androidFilesInput: document.getElementById('android-files-input'),
+        resetFilterBtn: document.getElementById('reset-filter-btn'),
+        sourceDot: document.getElementById('source-dot'),
+        sourceLabel: document.getElementById('source-label'),
+        // Detail View
+        detailView: document.getElementById('detail-view'),
+        detailBackdrop: document.getElementById('detail-backdrop'),
+        detailBackBtn: document.getElementById('detail-back-btn'),
+        detailPosterSlot: document.getElementById('detail-poster-slot'),
+        detailTitle: document.getElementById('detail-title'),
+        detailMetaRow: document.getElementById('detail-meta-row'),
+        detailSynopsis: document.getElementById('detail-synopsis'),
+        detailFileBox: document.getElementById('detail-file-box'),
+        detailPlayBtn: document.getElementById('detail-play-btn'),
+        detailPlayLabel: document.getElementById('detail-play-label'),
+        detailRestartBtn: document.getElementById('detail-restart-btn'),
+        detailWatchedBtn: document.getElementById('detail-watched-btn'),
+        detailWatchedLabel: document.getElementById('detail-watched-label'),
+        // Player
+        playerOverlay: document.getElementById('player-overlay'),
+        playerHeader: document.getElementById('player-header'),
+        playerCloseBtn: document.getElementById('player-close-btn'),
+        playerMovieTitle: document.getElementById('player-movie-title'),
+        playerCcBtn: document.getElementById('player-cc-btn'),
+        playerFsBtn: document.getElementById('player-fs-btn'),
+        videoEl: document.getElementById('video-element'),
+        // Schema Modal & Toast
+        openHelpBtn: document.getElementById('open-help-btn'),
+        closeHelpBtn: document.getElementById('close-help-btn'),
+        helpModal: document.getElementById('help-modal'),
+        openSchemaBtn: document.getElementById('open-schema-btn'),
+        closeSchemaBtn: document.getElementById('close-schema-btn'),
+        schemaModal: document.getElementById('schema-modal'),
+        scraperCodeSnippet: document.getElementById('scraper-code-snippet'),
+        copySchemaBtn: document.getElementById('copy-schema-btn'),
+        toastRack: document.getElementById('toast-rack')
+      };
+
+      // ======================================================================
+      // 4. UTILITIES: TOAST, TIME FORMAT, SRT -> WEBVTT CONVERTER
+      // ======================================================================
+      function showToast(msg) {
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        els.toastRack.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(6px)';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function formatTime(seconds) {
+        if (!seconds || isNaN(seconds) || seconds <= 0) return '0:00';
+        const hrs = Math.floor(seconds / 3600);
+        const mins = Math.floor((seconds % 3600) / 60);
+        const secs = Math.floor(seconds % 60);
+        if (hrs > 0) {
+          return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+        return `${mins}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function srtToWebVtt(srtText) {
+        // BOM, line endings, ASS positioning tags, comma timestamps -> WebVTT periods
+        const cleaned = srtText
+          .replace(/^\uFEFF/, '')
+          .replace(/\r\n/g, '\n')
+          .replace(/\r/g, '\n')
+          .replace(/\{\\[^}]*\}/g, '')
+          .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+
+        const kept = [];
+        cleaned.split(/\n{2,}/).forEach((block) => {
+          const lines = block.split('\n');
+          const timeIdx = lines.findIndex((line) => line.includes('-->'));
+          if (timeIdx === -1) {
+            if (block.trim()) kept.push(block.trim());
+            return;
+          }
+          const text = lines.slice(timeIdx + 1).join('\n').trim();
+          if (/^(downloaded from|official yify movies site:)/i.test(text)) return;
+          kept.push(lines.join('\n').trim());
+        });
+        return 'WEBVTT\n\n' + kept.join('\n\n').trim() + '\n';
+      }
+
+      function cleanFilenameTitle(filename) {
+        const withoutExt = filename.replace(/\.[^/.]+$/, '');
+        const yearMatch = withoutExt.match(/[\.\s\(\[\-_](19\d{2}|20\d{2})[\.\s\)\]_-]/);
+        const year = yearMatch ? yearMatch[1] : '';
+        let titlePart = yearMatch ? withoutExt.slice(0, yearMatch.index) : withoutExt;
+        titlePart = titlePart
+          .replace(/[\[\(][^\]\)]*[\]\)]/g, ' ')
+          .replace(/[\._]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return {
+          title: titlePart || withoutExt,
+          year
+        };
+      }
+
+      // Strip release tags, codecs, rip sources, and subtitle/poster suffixes for cross-folder pairing
+      function getNormalizedBaseKey(filename) {
+        let stem = filename.replace(/\.[^/.]+$/, '').toLowerCase().trim();
+        stem = stem
+          .replace(/\[[^\]]*\]|\([^\)]*\)/g, ' ')
+          .replace(/[-_.\s](poster|cover|fanart|thumb|thumbnail)$/i, '')
+          .replace(/\.(en|eng|es|spa|pt|pt-br|por|fr|de|it|forced|sdh)$/i, '')
+          .replace(/\b(2160p|1080p|720p|480p|4k|uhd|hdr10?|dv|dolby.?vision|bluray|blu-ray|bdrip|brrip|web-?dl|webrip|hdtv|dvdrip|x264|x265|h264|h265|hevc|av1|aac|ac3|eac3|ddp5?\.?1|dts|remux|yts\.?mx|rarbg|evo|amzn|nf)\b/gi, ' ')
+          .replace(/[^a-z0-9]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return stem;
+      }
+
+      function getMovieMergeKey(movie) {
+        const parsed = cleanFilenameTitle(movie.title || '');
+        const baseKey = getNormalizedBaseKey(movie.title || '') || getNormalizedBaseKey(movie.id || '');
+        const year = movie.year || parsed.year || '';
+        return year ? `${baseKey}::${year}` : baseKey;
+      }
+
+      function revokeManagedUrls() {
+        state.activeObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+        state.activeObjectUrls = [];
+      }
+
+      // ======================================================================
+      // 5. LOCAL CATALOG & DIRECTORY SCANNER (ADDITIVE MERGE + CROSS-FOLDER)
+      // ======================================================================
+      async function initCatalog() {
+        // Priority 1: window.MOVIE_CATALOG injected by ./catalog.js (works on file:// & HTTP)
+        if (Array.isArray(window.MOVIE_CATALOG) && window.MOVIE_CATALOG.length > 0) {
+          state.movies = normalizeCatalogItems(window.MOVIE_CATALOG);
+          state.sourceMode = 'catalog';
+          updateSourceStatus('catalog.js');
+          refreshView();
+          return;
+        }
+
+        // Priority 2: ./catalog.json if served over http://localhost (gracefully skipped on content://)
+        if (window.location.protocol.startsWith('http')) {
+          try {
+            const res = await fetch('./catalog.json', { cache: 'no-store' });
+            if (res.ok) {
+              const json = await res.json();
+              if (Array.isArray(json) && json.length > 0) {
+                state.movies = normalizeCatalogItems(json);
+                state.sourceMode = 'catalog';
+                updateSourceStatus('catalog.js');
+                refreshView();
+                return;
+              }
+            }
+          } catch (e) {
+            // Fall through to demo library
+          }
+        }
+
+        // Priority 3: Built-in Demo Library
+        state.movies = DEMO_MOVIES.map((m) => ({ ...m }));
+        state.sourceMode = 'demo';
+        updateSourceStatus();
+        refreshView();
+      }
+
+      function normalizeCatalogItems(items) {
+        return items.map((item, idx) => ({
+          id: item.id || item.videoUrl || `movie-${idx}`,
+          title: item.title || 'Untitled Movie',
+          year: item.year || '',
+          runtime: item.runtime || '',
+          quality: item.quality || 'HD',
+          synopsis: item.synopsis || 'Local USB media file ready for offline playback.',
+          posterUrl: item.posterUrl || '',
+          videoUrl: item.videoUrl || '',
+          subtitleUrl: item.subtitleUrl || '',
+          subtitleName: item.subtitleName || (item.subtitleUrl ? safeDecode(item.subtitleUrl.split('/').pop()) : ''),
+          subtitleText: typeof item.subtitleText === 'string' ? item.subtitleText : '',
+          isDemo: false
+        }));
+      }
+
+      function getLibraryCounts() {
+        const movies = state.movies.filter((m) => !m.isDemo).length;
+        const posters = new Set([
+          ...state.posterIndex.keys(),
+          ...state.movies.filter((m) => !m.isDemo && m.posterUrl).map((m) => getMovieMergeKey(m))
+        ]).size;
+        const subtitles = new Set([
+          ...state.subtitleIndex.keys(),
+          ...state.movies
+            .filter((m) => !m.isDemo && (m.subtitleFile || m.subtitleUrl || m.subtitleName || m.subtitleText))
+            .map((m) => getMovieMergeKey(m))
+        ]).size;
+        return { movies, posters, subtitles };
+      }
+
+      function updateSourceStatus(labelOverride) {
+        if (state.sourceMode === 'demo' && state.movies.every((m) => m.isDemo)) {
+          els.sourceLabel.textContent = labelOverride || 'Demo Library — Add Movies Folder, Add Posters Folder, or place catalog.js on USB root';
+          els.sourceDot.className = 'status-dot demo';
+          return;
+        }
+        const counts = getLibraryCounts();
+        const prefix = labelOverride ? `${labelOverride} • ` : '';
+        els.sourceLabel.textContent = `${prefix}${counts.movies} movies, ${counts.posters} posters, ${counts.subtitles} subtitles`;
+        els.sourceDot.className = 'status-dot';
+      }
+
+      async function walkDirectoryHandle(dirHandle, mode) {
+        const collectedFiles = [];
+        async function walk(handle, prefix = '') {
+          for await (const entry of handle.values()) {
+            if (entry.name.startsWith('.')) continue;
+            if (entry.kind === 'file') {
+              const file = await entry.getFile();
+              collectedFiles.push({
+                file,
+                relPath: prefix ? `${prefix}/${entry.name}` : entry.name,
+                folder: prefix,
+                isFlat: false
+              });
+            } else if (entry.kind === 'directory') {
+              await walk(entry, prefix ? `${prefix}/${entry.name}` : entry.name);
+            }
+          }
+        }
+        await walk(dirHandle);
+
+        if (collectedFiles.length === 0) {
+          showToast('0 files returned by Android OTG folder — tap "Select Files (Android)"');
+          els.androidFilesInput.click();
+          return;
+        }
+
+        await mergeScannedFiles(collectedFiles, dirHandle.name, mode);
+      }
+
+      // Modern File System Access API Directory Pickers (skips sandboxed content:// / file:// origins)
+      async function openUsbDirectoryPicker(mode = 'movies') {
+        const canUseDirPicker =
+          typeof window.showDirectoryPicker === 'function' &&
+          window.isSecureContext &&
+          window.location.protocol.startsWith('http');
+
+        if (canUseDirPicker) {
+          try {
+            const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+            await walkDirectoryHandle(dirHandle, mode);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        if (mode === 'posters') {
+          els.fallbackPostersInput.click();
+        } else {
+          els.fallbackDirInput.click();
+        }
+      }
+
+      function handleFallbackDirInput(e, mode) {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) {
+          showToast('Folder returned 0 files — try "Select Files (Android)"');
+          return;
+        }
+        const wrapped = files.map((file) => {
+          const rel = file.webkitRelativePath || '';
+          const isFlat = !rel || !rel.includes('/');
+          const parts = rel.split('/');
+          const folder = parts.length > 2 ? parts.slice(1, -1).join('/') : '';
+          return { file, relPath: rel || file.name, folder, isFlat };
+        });
+        const firstRel = files[0].webkitRelativePath || '';
+        const rootName = firstRel.includes('/') ? firstRel.split('/')[0] : (mode === 'posters' ? 'posters/' : 'movies/');
+        mergeScannedFiles(wrapped, rootName, mode);
+        e.target.value = '';
+      }
+
+      function handleAndroidFilesInput(e) {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+        const wrapped = files.map((file) => ({
+          file,
+          relPath: file.name,
+          folder: '',
+          isFlat: true
+        }));
+        mergeScannedFiles(wrapped, `${files.length} Selected Files`, 'mixed');
+        e.target.value = '';
+      }
+
+      function findCrossFolderPoster(key, fallbackFolderImages) {
+        if (state.posterIndex.has(key)) return state.posterIndex.get(key).url;
+        // Fallback match: partial key containment for release-tag variations
+        for (const [posterKey, entry] of state.posterIndex.entries()) {
+          if (key && (posterKey.startsWith(key) || key.startsWith(posterKey))) {
+            return entry.url;
+          }
+        }
+        return fallbackFolderImages && fallbackFolderImages[0] ? fallbackFolderImages[0] : '';
+      }
+
+      function findCrossFolderSubtitle(key) {
+        if (state.subtitleIndex.has(key)) return state.subtitleIndex.get(key);
+        for (const [subKey, entry] of state.subtitleIndex.entries()) {
+          if (key && (subKey.startsWith(key) || key.startsWith(subKey))) {
+            return entry;
+          }
+        }
+        return null;
+      }
+
+      function rebindMediaToMovies() {
+        state.movies.forEach((movie) => {
+          const key = getMovieMergeKey(movie);
+          const posterUrl = findCrossFolderPoster(key);
+          if (posterUrl) {
+            movie.posterUrl = posterUrl;
+          }
+          const sub = findCrossFolderSubtitle(key);
+          if (sub) {
+            movie.subtitleFile = sub.file || movie.subtitleFile || null;
+            movie.subtitleUrl = sub.url || movie.subtitleUrl || '';
+            movie.subtitleName = sub.name || movie.subtitleName || '';
+          }
+        });
+      }
+
+      async function mergeScannedFiles(entries, folderLabel, mode) {
+        const videoExts = ['.mp4', '.mkv', '.webm', '.m4v', '.mov'];
+        const imageExts = ['.jpg', '.jpeg', '.png', '.webp'];
+        const subExts = ['.srt', '.vtt'];
+
+        const videos = entries.filter((e) => videoExts.some((ext) => e.file.name.toLowerCase().endsWith(ext)));
+        const images = entries.filter((e) => imageExts.some((ext) => e.file.name.toLowerCase().endsWith(ext)));
+        const subs = entries.filter((e) => subExts.some((ext) => e.file.name.toLowerCase().endsWith(ext)));
+        const jsonFiles = entries.filter((e) => e.file.name.toLowerCase().endsWith('.json'));
+
+        // Drop demo items on first real USB import so batches accumulate cleanly
+        if (state.sourceMode === 'demo' && (videos.length > 0 || images.length > 0 || subs.length > 0)) {
+          state.movies = [];
+          state.sourceMode = 'directory';
+        }
+
+        // Index posters into cross-folder lookup map
+        images.forEach((img) => {
+          const key = getNormalizedBaseKey(img.file.name);
+          if (!key) return;
+          const existing = state.posterIndex.get(key);
+          if (existing && existing.url && existing.isObjectUrl) {
+            URL.revokeObjectURL(existing.url);
+          }
+          const url = URL.createObjectURL(img.file);
+          state.activeObjectUrls.push(url);
+          state.posterIndex.set(key, { url, name: img.file.name, isObjectUrl: true });
+        });
+
+        // Index subtitles into cross-folder lookup map
+        subs.forEach((sub) => {
+          const key = getNormalizedBaseKey(sub.file.name);
+          if (!key) return;
+          state.subtitleIndex.set(key, { file: sub.file, url: '', name: sub.file.name });
+        });
+
+        // Build sidecar metadata map
+        const sidecarByKey = new Map();
+        for (const j of jsonFiles) {
+          try {
+            const parsed = JSON.parse(await j.file.text());
+            sidecarByKey.set(getNormalizedBaseKey(j.file.name), parsed);
+          } catch (e) {
+            // Ignore malformed JSON sidecar
+          }
+        }
+
+        // Deduplicate & merge movies by normalized title+year
+        const movieByMergeKey = new Map(state.movies.map((m) => [getMovieMergeKey(m), m]));
+
+        for (const vid of videos) {
+          const baseKey = getNormalizedBaseKey(vid.file.name);
+          const parsed = cleanFilenameTitle(vid.file.name);
+          const sidecar = sidecarByKey.get(baseKey) || null;
+          const title = (sidecar && sidecar.title) || parsed.title;
+          const year = (sidecar && sidecar.year) || parsed.year;
+          const mergeKey = year ? `${baseKey}::${year}` : baseKey;
+
+          const extLabel = vid.file.name.split('.').pop().toUpperCase();
+          const sizeGb = (vid.file.size / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
+          const posterUrl = findCrossFolderPoster(baseKey);
+          const sub = findCrossFolderSubtitle(baseKey);
+
+          const record = {
+            id: vid.relPath || mergeKey,
+            title,
+            year,
+            runtime: (sidecar && sidecar.runtime) || sizeGb,
+            quality: extLabel,
+            synopsis: (sidecar && sidecar.synopsis) || `Local USB file (${vid.file.name}). Ready for offline playback with automatic resume tracking.`,
+            posterUrl,
+            videoFile: vid.file,
+            subtitleFile: sub ? sub.file : null,
+            subtitleUrl: sub ? sub.url : '',
+            subtitleName: sub ? sub.name : '',
+            isDemo: false
+          };
+
+          movieByMergeKey.set(mergeKey, record);
+        }
+
+        state.movies = Array.from(movieByMergeKey.values()).sort((a, b) => a.title.localeCompare(b.title));
+        rebindMediaToMovies();
+
+        state.sourceMode = 'directory';
+        updateSourceStatus(folderLabel);
+        refreshView();
+
+        const counts = getLibraryCounts();
+        showToast(
+          mode === 'posters'
+            ? `Paired ${images.length} posters • Library: ${counts.movies} movies, ${counts.posters} posters, ${counts.subtitles} subtitles`
+            : `Merged ${videos.length} videos, ${images.length} posters, ${subs.length} subtitles • Total: ${counts.movies} movies`
+        );
+      }
+
+      function clearLibrary() {
+        revokeManagedUrls();
+        state.posterIndex.clear();
+        state.subtitleIndex.clear();
+        state.movies = DEMO_MOVIES.map((m) => ({ ...m }));
+        state.sourceMode = 'demo';
+        state.focusedIndex = 0;
+        state.selectedMovie = null;
+        els.detailView.classList.remove('open');
+        updateSourceStatus('Library cleared — showing Demo');
+        refreshView();
+        showToast('Library cleared');
+      }
+
+      // ======================================================================
+      // 6. FILTERING, COUNTS & DECK RENDERING
+      // ======================================================================
+      function getMovieProgress(movieId) {
+        return state.progressMap[movieId] || { position: 0, duration: 0, watched: false };
+      }
+
+      function computeFilteredMovies() {
+        const q = state.searchQuery.trim().toLowerCase();
+
+        // Update badge counts across all movies first
+        let unwatchedCount = 0;
+        let resumeCount = 0;
+
+        state.movies.forEach((m) => {
+          const prog = getMovieProgress(m.id);
+          if (!prog.watched) unwatchedCount++;
+          if (!prog.watched && prog.position > 15) resumeCount++;
+        });
+
+        els.countAll.textContent = state.movies.length;
+        els.countUnwatched.textContent = unwatchedCount;
+        els.countResume.textContent = resumeCount;
+
+        state.filteredMovies = state.movies.filter((m) => {
+          const prog = getMovieProgress(m.id);
+          if (state.activeFilter === 'unwatched' && prog.watched) return false;
+          if (state.activeFilter === 'resume' && (prog.watched || prog.position <= 15)) return false;
+          if (q && !m.title.toLowerCase().includes(q) && !(m.year || '').includes(q)) {
+            return false;
+          }
+          return true;
+        });
+
+        if (state.focusedIndex >= state.filteredMovies.length) {
+          state.focusedIndex = Math.max(0, state.filteredMovies.length - 1);
+        }
+      }
+
+      function renderPosterDeck() {
+        computeFilteredMovies();
+
+        if (state.filteredMovies.length === 0) {
+          els.posterGrid.innerHTML = '';
+          els.emptyState.style.display = 'block';
+          return;
+        }
+
+        els.emptyState.style.display = 'none';
+
+        els.posterGrid.innerHTML = state.filteredMovies
+          .map((movie, idx) => {
+            const prog = getMovieProgress(movie.id);
+            const pct =
+              prog.duration > 0 ? Math.min(100, Math.round((prog.position / prog.duration) * 100)) : 0;
+            const hasSub = Boolean(movie.subtitleFile || movie.subtitleUrl || movie.subtitleName || movie.subtitleText);
+            const isFocused = idx === state.focusedIndex;
+
+            const posterVisual = movie.posterUrl
+              ? `<img class="poster-img" src="${movie.posterUrl}" alt="${escapeAttr(movie.title)}" loading="lazy" />`
+              : `<div class="poster-fallback">
+                   <span class="poster-fallback-tag">${escapeHtml(movie.quality || 'VIDEO')}</span>
+                   <div class="poster-fallback-title">${escapeHtml(movie.title)}</div>
+                 </div>`;
+
+            return `
+              <article
+                class="poster-card ${isFocused ? 'is-focused' : ''}"
+                role="listitem"
+                tabindex="0"
+                data-index="${idx}"
+                aria-label="${escapeAttr(movie.title)}"
+              >
+                <div class="poster-art-wrap">
+                  ${posterVisual}
+
+                  <div class="card-badges">
+                    ${hasSub ? '<span class="pill-badge">CC</span>' : '<span></span>'}
+                    ${prog.watched ? '<span class="pill-badge pill-watched">WATCHED</span>' : ''}
+                  </div>
+
+                  <div class="card-overlay">
+                    <div class="overlay-play-circle" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z"/>
+                      </svg>
+                    </div>
+                    <div class="overlay-meta">
+                      <span>${escapeHtml(movie.year || movie.quality || 'Local')}</span>
+                      <span>${pct > 0 && !prog.watched ? `Resume ${formatTime(prog.position)}` : escapeHtml(movie.runtime || '')}</span>
+                    </div>
+                  </div>
+
+                  ${
+                    pct > 0 && !prog.watched
+                      ? `<div class="card-progress-track"><div class="card-progress-fill" style="width:${pct}%"></div></div>`
+                      : ''
+                  }
+                </div>
+
+                <div class="card-footer">
+                  <div class="card-title" title="${escapeAttr(movie.title)}">${escapeHtml(movie.title)}</div>
+                  <div class="card-sub">
+                    <span>${escapeHtml(movie.year || 'USB Media')}</span>
+                    <span>${escapeHtml(movie.runtime || movie.quality || '')}</span>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function refreshView() {
+        renderPosterDeck();
+        if (state.selectedMovie) {
+          renderDetailView(state.selectedMovie);
+        }
+      }
+
+      function escapeHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str || '';
+        return d.innerHTML;
+      }
+
+      function escapeAttr(str) {
+        return String(str || '').replace(/"/g, '&quot;');
+      }
+
+      function safeDecode(value) {
+        try {
+          return decodeURIComponent(value || '');
+        } catch (e) {
+          return value || '';
+        }
+      }
+
+      function videoExtension(movie) {
+        const label = movie.videoFile
+          ? movie.videoFile.name
+          : safeDecode(movie.videoUrl || movie.id || '');
+        const ext = (label.split('.').pop() || '').toLowerCase();
+        return ext;
+      }
+
+      // ======================================================================
+      // 7. SECOND-PAGE DETAIL VIEW
+      // ======================================================================
+      function openDetailView(movie) {
+        state.selectedMovie = movie;
+        renderDetailView(movie);
+        els.detailView.classList.add('open');
+        els.detailPlayBtn.focus();
+      }
+
+      function closeDetailView() {
+        state.selectedMovie = null;
+        els.detailView.classList.remove('open');
+        focusCardAtIndex(state.focusedIndex);
+      }
+
+      function renderDetailView(movie) {
+        const prog = getMovieProgress(movie.id);
+        const hasSub = Boolean(movie.subtitleFile || movie.subtitleUrl || movie.subtitleName || movie.subtitleText);
+
+        els.detailBackdrop.style.backgroundImage = movie.posterUrl ? `url("${movie.posterUrl}")` : 'none';
+        els.detailTitle.textContent = movie.title;
+        els.detailSynopsis.textContent = movie.synopsis || 'Local movie ready for offline playback.';
+
+        els.detailPosterSlot.innerHTML = movie.posterUrl
+          ? `<img src="${movie.posterUrl}" alt="${escapeAttr(movie.title)}" />`
+          : `<div class="poster-fallback" style="padding:28px;">
+               <span class="poster-fallback-tag">${escapeHtml(movie.quality || 'LOCAL')}</span>
+               <div class="poster-fallback-title" style="font-size:1.5rem;">${escapeHtml(movie.title)}</div>
+             </div>`;
+
+        const chips = [];
+        if (movie.year) chips.push(`<span class="meta-chip">${escapeHtml(movie.year)}</span>`);
+        if (movie.runtime) chips.push(`<span class="meta-chip">${escapeHtml(movie.runtime)}</span>`);
+        if (movie.quality) chips.push(`<span class="meta-chip">${escapeHtml(movie.quality)}</span>`);
+        chips.push(
+          hasSub
+            ? `<span class="meta-chip sub-ready">Subtitles: ${escapeHtml(movie.subtitleName || 'Detected')}</span>`
+            : `<span class="meta-chip">No .srt detected</span>`
+        );
+        const container = videoExtension(movie);
+        if (container === 'mkv' || container === 'avi') {
+          chips.push(`<span class="meta-chip">Play this .${escapeHtml(container)} in VLC — this browser cannot decode it</span>`);
+        }
+        els.detailMetaRow.innerHTML = chips.join('');
+
+        const fileLine = movie.videoFile
+          ? `Video: ${movie.videoFile.name}`
+          : movie.videoUrl
+          ? `Path: ${movie.videoUrl}`
+          : 'Mode: Demo Preview Item (Open your USB folder to play real MP4/MKV files)';
+        const subLine = movie.subtitleName ? `Subtitle Track: ${movie.subtitleName} (Auto-converted to WebVTT)` : 'Subtitle Track: None';
+        els.detailFileBox.innerHTML = `<div>${escapeHtml(fileLine)}</div><div>${escapeHtml(subLine)}</div>`;
+
+        // Resume vs Play state
+        if (!prog.watched && prog.position > 15) {
+          els.detailPlayLabel.textContent = `Resume from ${formatTime(prog.position)}`;
+          els.detailRestartBtn.style.display = 'inline-flex';
+        } else {
+          els.detailPlayLabel.textContent = 'Play Movie';
+          els.detailRestartBtn.style.display = 'none';
+        }
+
+        els.detailWatchedLabel.textContent = prog.watched ? 'Watched ✓ (Mark Unwatched)' : 'Mark Watched';
+      }
+
+      // ======================================================================
+      // 8. FULLSCREEN HTML5 PLAYER + ON-THE-FLY .SRT PARSER
+      // ======================================================================
+      async function startPlayback(movie, startFromBeginning = false) {
+        if (movie.isDemo) {
+          showToast('Demo item — use Add Movies Folder, or run getsubs so catalog.js loads this library');
+          return;
+        }
+
+        let videoSrc = '';
+        if (movie.videoFile) {
+          videoSrc = URL.createObjectURL(movie.videoFile);
+          state.activeObjectUrls.push(videoSrc);
+        } else if (movie.videoUrl) {
+          videoSrc = movie.videoUrl;
+        }
+
+        if (!videoSrc) {
+          showToast('Video file path not accessible — re-select USB folder');
+          return;
+        }
+
+        // Clean existing <track> elements
+        els.videoEl.innerHTML = '';
+        if (state.playerSubTrackUrl) {
+          URL.revokeObjectURL(state.playerSubTrackUrl);
+          state.playerSubTrackUrl = null;
+        }
+
+        // Prefer subtitle text baked into catalog.js. file:// pages cannot fetch a sibling .srt.
+        let hasActiveSub = false;
+        try {
+          let rawText = movie.subtitleText || '';
+          let subName = (movie.subtitleName || '').toLowerCase();
+          if (!rawText && movie.subtitleFile) {
+            rawText = await movie.subtitleFile.text();
+            subName = movie.subtitleFile.name.toLowerCase();
+          } else if (!rawText && movie.subtitleUrl) {
+            const res = await fetch(movie.subtitleUrl);
+            if (res.ok) rawText = await res.text();
+            if (!subName) subName = movie.subtitleUrl.toLowerCase();
+          }
+          if (rawText) {
+            const vttText = subName.endsWith('.vtt') || rawText.trim().startsWith('WEBVTT')
+              ? rawText
+              : srtToWebVtt(rawText);
+            const vttBlob = new Blob([vttText], { type: 'text/vtt' });
+            state.playerSubTrackUrl = URL.createObjectURL(vttBlob);
+            hasActiveSub = true;
+          } else if (movie.subtitleUrl && movie.subtitleUrl.toLowerCase().endsWith('.vtt')) {
+            state.playerSubTrackUrl = movie.subtitleUrl;
+            hasActiveSub = true;
+          }
+        } catch (err) {
+          showToast('Could not parse subtitle track (check UTF-8 encoding)');
+        }
+
+        if (hasActiveSub && state.playerSubTrackUrl) {
+          const track = document.createElement('track');
+          track.kind = 'subtitles';
+          track.label = 'Subtitles';
+          track.srclang = 'en';
+          track.src = state.playerSubTrackUrl;
+          track.default = true;
+          els.videoEl.appendChild(track);
+          els.playerCcBtn.textContent = 'CC: On';
+        } else {
+          els.playerCcBtn.textContent = 'CC: None';
+        }
+
+        els.playerMovieTitle.textContent = movie.title;
+        els.videoEl.src = videoSrc;
+        els.playerOverlay.classList.add('open');
+        const container = videoExtension(movie);
+        if (container === 'mkv' || container === 'avi') {
+          showToast(`This browser cannot play .${container}. Open that file in VLC from the stick.`);
+        }
+
+        const savedProg = getMovieProgress(movie.id);
+        const resumeAt = !startFromBeginning && !savedProg.watched && savedProg.position > 15 ? savedProg.position : 0;
+
+        els.videoEl.onloadedmetadata = () => {
+          if (resumeAt > 0 && resumeAt < els.videoEl.duration - 10) {
+            els.videoEl.currentTime = resumeAt;
+          }
+          if (els.videoEl.textTracks && els.videoEl.textTracks[0]) {
+            els.videoEl.textTracks[0].mode = 'showing';
+          }
+          els.videoEl.play().catch(() => {});
+        };
+
+        showPlayerControlsTemporarily();
+      }
+
+      function closePlayer() {
+        saveCurrentVideoTimestamp();
+        els.videoEl.pause();
+        els.videoEl.removeAttribute('src');
+        els.videoEl.load();
+        els.playerOverlay.classList.remove('open');
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+        refreshView();
+      }
+
+      function saveCurrentVideoTimestamp() {
+        const movie = state.selectedMovie;
+        if (!movie || movie.isDemo) return;
+        const pos = els.videoEl.currentTime || 0;
+        const dur = els.videoEl.duration || 0;
+        if (dur <= 0) return;
+
+        const watched = pos / dur >= 0.92;
+        state.progressMap[movie.id] = {
+          position: watched ? 0 : Math.floor(pos),
+          duration: Math.floor(dur),
+          watched
+        };
+        saveProgressMap();
+      }
+
+      function toggleSubtitles() {
+        const track = els.videoEl.textTracks && els.videoEl.textTracks[0];
+        if (!track) {
+          showToast('No subtitle track attached');
+          return;
+        }
+        if (track.mode === 'showing') {
+          track.mode = 'hidden';
+          els.playerCcBtn.textContent = 'CC: Off';
+        } else {
+          track.mode = 'showing';
+          els.playerCcBtn.textContent = 'CC: On';
+        }
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          els.playerOverlay.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      function showPlayerControlsTemporarily() {
+        els.playerOverlay.classList.remove('controls-hidden');
+        clearTimeout(state.controlsHideTimer);
+        state.controlsHideTimer = setTimeout(() => {
+          if (!els.videoEl.paused) {
+            els.playerOverlay.classList.add('controls-hidden');
+          }
+        }, 3000);
+      }
+
+      // ======================================================================
+      // 9. KEYBOARD / COUCH D-PAD NAVIGATION
+      // ======================================================================
+      function getGridColumnCount() {
+        const cards = els.posterGrid.querySelectorAll('.poster-card');
+        if (cards.length < 2) return 1;
+        const firstTop = cards[0].offsetTop;
+        let cols = 0;
+        for (const c of cards) {
+          if (c.offsetTop === firstTop) cols++;
+          else break;
+        }
+        return Math.max(1, cols);
+      }
+
+      function focusCardAtIndex(idx) {
+        const cards = els.posterGrid.querySelectorAll('.poster-card');
+        if (cards.length === 0) return;
+        const clamped = Math.max(0, Math.min(cards.length - 1, idx));
+        state.focusedIndex = clamped;
+        cards.forEach((c, i) => c.classList.toggle('is-focused', i === clamped));
+        cards[clamped].focus({ preventScroll: false });
+        cards[clamped].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        // 1. Modal open
+        if (els.helpModal.classList.contains('open')) {
+          if (e.key === 'Escape') els.helpModal.classList.remove('open');
+          return;
+        }
+        if (els.schemaModal.classList.contains('open')) {
+          if (e.key === 'Escape') els.schemaModal.classList.remove('open');
+          return;
+        }
+
+        // 2. Player open
+        if (els.playerOverlay.classList.contains('open')) {
+          showPlayerControlsTemporarily();
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closePlayer();
+          } else if (e.key === ' ' || e.key === 'k') {
+            e.preventDefault();
+            els.videoEl.paused ? els.videoEl.play() : els.videoEl.pause();
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            els.videoEl.currentTime = Math.min(els.videoEl.duration || 0, els.videoEl.currentTime + 10);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            els.videoEl.currentTime = Math.max(0, els.videoEl.currentTime - 10);
+          } else if (e.key.toLowerCase() === 'c') {
+            toggleSubtitles();
+          } else if (e.key.toLowerCase() === 'f') {
+            toggleFullscreen();
+          }
+          return;
+        }
+
+        // 3. Detail Page open
+        if (els.detailView.classList.contains('open')) {
+          if (e.key === 'Escape' || e.key === 'Backspace') {
+            if (document.activeElement.tagName !== 'INPUT') {
+              e.preventDefault();
+              closeDetailView();
+            }
+          }
+          return;
+        }
+
+        // 4. Main Poster Deck Grid Navigation
+        if (document.activeElement === els.searchInput) {
+          if (e.key === 'Escape') {
+            els.searchInput.blur();
+            focusCardAtIndex(state.focusedIndex);
+          }
+          return;
+        }
+
+        const total = state.filteredMovies.length;
+        if (total === 0) return;
+
+        const cols = getGridColumnCount();
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          focusCardAtIndex(state.focusedIndex + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          focusCardAtIndex(state.focusedIndex - 1);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          focusCardAtIndex(state.focusedIndex + cols);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          focusCardAtIndex(state.focusedIndex - cols);
+        } else if (e.key === 'Enter') {
+          const movie = state.filteredMovies[state.focusedIndex];
+          if (movie) {
+            e.preventDefault();
+            openDetailView(movie);
+          }
+        }
+      });
+
+      // ======================================================================
+      // 10. EVENT LISTENERS
+      // ======================================================================
+      els.tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          els.tabBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.activeFilter = btn.getAttribute('data-filter');
+          state.focusedIndex = 0;
+          renderPosterDeck();
+        });
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        state.focusedIndex = 0;
+        renderPosterDeck();
+      });
+
+      els.resetFilterBtn.addEventListener('click', () => {
+        state.activeFilter = 'all';
+        state.searchQuery = '';
+        els.searchInput.value = '';
+        els.tabBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-filter') === 'all'));
+        state.focusedIndex = 0;
+        renderPosterDeck();
+      });
+
+      els.scanUsbBtn.addEventListener('click', () => openUsbDirectoryPicker('movies'));
+      els.scanPostersBtn.addEventListener('click', () => openUsbDirectoryPicker('posters'));
+      els.selectFilesBtn.addEventListener('click', () => els.androidFilesInput.click());
+      els.clearLibraryBtn.addEventListener('click', clearLibrary);
+      els.fallbackDirInput.addEventListener('change', (e) => handleFallbackDirInput(e, 'movies'));
+      els.fallbackPostersInput.addEventListener('change', (e) => handleFallbackDirInput(e, 'posters'));
+      els.androidFilesInput.addEventListener('change', handleAndroidFilesInput);
+
+      // Poster Card click & hover sync
+      els.posterGrid.addEventListener('click', (e) => {
+        const card = e.target.closest('.poster-card');
+        if (!card) return;
+        const idx = Number(card.getAttribute('data-index'));
+        state.focusedIndex = idx;
+        const movie = state.filteredMovies[idx];
+        if (movie) openDetailView(movie);
+      });
+
+      els.posterGrid.addEventListener('mouseover', (e) => {
+        const card = e.target.closest('.poster-card');
+        if (!card) return;
+        const idx = Number(card.getAttribute('data-index'));
+        if (idx !== state.focusedIndex) {
+          state.focusedIndex = idx;
+          els.posterGrid.querySelectorAll('.poster-card').forEach((c, i) => {
+            c.classList.toggle('is-focused', i === idx);
+          });
+        }
+      });
+
+      // Detail Page buttons
+      els.detailBackBtn.addEventListener('click', closeDetailView);
+      els.detailPlayBtn.addEventListener('click', () => {
+        if (state.selectedMovie) startPlayback(state.selectedMovie, false);
+      });
+      els.detailRestartBtn.addEventListener('click', () => {
+        if (state.selectedMovie) startPlayback(state.selectedMovie, true);
+      });
+      els.detailWatchedBtn.addEventListener('click', () => {
+        const movie = state.selectedMovie;
+        if (!movie) return;
+        const cur = getMovieProgress(movie.id);
+        const nextWatched = !cur.watched;
+        state.progressMap[movie.id] = {
+          position: nextWatched ? 0 : cur.position,
+          duration: cur.duration,
+          watched: nextWatched
+        };
+        saveProgressMap();
+        refreshView();
+        showToast(nextWatched ? 'Marked as Watched' : 'Marked as Unwatched');
+      });
+
+      // Video Player events
+      els.playerCloseBtn.addEventListener('click', closePlayer);
+      els.playerCcBtn.addEventListener('click', toggleSubtitles);
+      els.playerFsBtn.addEventListener('click', toggleFullscreen);
+      els.playerOverlay.addEventListener('mousemove', showPlayerControlsTemporarily);
+      els.videoEl.addEventListener('timeupdate', () => {
+        // Persist timestamp every ~5 seconds
+        if (Math.floor(els.videoEl.currentTime) % 5 === 0) {
+          saveCurrentVideoTimestamp();
+        }
+      });
+      els.videoEl.addEventListener('ended', () => {
+        if (state.selectedMovie) {
+          state.progressMap[state.selectedMovie.id] = {
+            position: 0,
+            duration: Math.floor(els.videoEl.duration || 0),
+            watched: true
+          };
+          saveProgressMap();
+        }
+        closePlayer();
+        showToast('Playback complete — marked as Watched');
+      });
+
+      // Help
+      function openHelp() {
+        els.helpModal.classList.add('open');
+      }
+      els.openHelpBtn.addEventListener('click', openHelp);
+      els.closeHelpBtn.addEventListener('click', () => els.helpModal.classList.remove('open'));
+      els.helpModal.addEventListener('click', (e) => {
+        if (e.target === els.helpModal) els.helpModal.classList.remove('open');
+      });
+      if (location.hash === '#help') openHelp();
+
+      // Scraper Schema Modal
+      els.openSchemaBtn.addEventListener('click', () => els.schemaModal.classList.add('open'));
+      els.closeSchemaBtn.addEventListener('click', () => els.schemaModal.classList.remove('open'));
+      els.schemaModal.addEventListener('click', (e) => {
+        if (e.target === els.schemaModal) els.schemaModal.classList.remove('open');
+      });
+      els.copySchemaBtn.addEventListener('click', () => {
+        const code = els.scraperCodeSnippet.textContent;
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('catalog.js example copied');
+        } catch (err) {
+          showToast('Copy failed — select code manually');
+        }
+        document.body.removeChild(ta);
+      });
+
+      // Boot
+      initCatalog();
+    })();
+  </script>
+</body>
+</html>
