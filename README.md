@@ -1,0 +1,93 @@
+# USB Cinema
+
+USB Cinema is a single-page offline movie player. Copy this repository to a USB stick and open `index.html` directly from the stick (`file://`). No server and no network are needed to browse and play.
+
+## Stick layout
+
+```
+USB stick/
+├── index.html            this app
+├── favicon.svg
+├── catalog.js            written by Refresh library (not stored in this repo)
+├── Movies/
+│   ├── Big Buck Bunny (2008)/
+│   │   ├── bbb.mp4
+│   │   └── bbb.srt       English subtitles beside the video
+│   └── Sintel (2010)/
+│       ├── sintel.mp4
+│       └── Subs/         optional extra subtitle files
+└── posters/
+    ├── Big Buck Bunny (2008).jpg
+    └── Big Buck Bunny (2008).json   cached details (runtime, synopsis)
+```
+
+Folder names use the form `Title (Year)`. A folder with no year is treated as a home video and is not looked up online.
+
+`catalog.js` is generated on the stick and is listed in `.gitignore`, so it stays local.
+
+## Refresh library (built into the page)
+
+There is no separate script to run. Use a Chromium browser such as Chrome or Edge.
+
+1. Put videos in `Movies/Title (Year)/`.
+2. Open `index.html`, either from the stick or from the GitHub Pages copy of this app.
+3. Press **Refresh library** and choose the top folder of the stick, the one that contains `Movies/`. Allow read and write access when the browser asks.
+4. The page then:
+   - scans `Movies/` and picks the best video in each folder (MP4 preferred, then M4V, WebM, MOV, MKV);
+   - finds the best English subtitle beside the video or in a `Subs/` folder, ignores files named for other languages, and treats a track with 80 or more cues as complete;
+   - copies a fuller subtitle from `Subs/` to `<video name>.srt` beside the video when the file there is missing or short;
+   - removes ASS positioning tags and stray `an8` markers from `.srt` files;
+   - if a TMDb key is saved in Settings, looks up runtime, synopsis and a poster, caches the details as `posters/<folder>.json`, and saves the poster as `posters/<folder>.jpg`;
+   - removes posters and cached details for movies no longer on the stick;
+   - writes `catalog.js` at the stick root and reloads the shelf.
+
+The stick is remembered in the browser. On a later visit, if the browser wants permission again, press **Reconnect stick** or **Refresh library** to allow it.
+
+Without any keys, scanning, subtitle matching, cleanup and `catalog.js` writing still work.
+
+## Settings
+
+Open **Settings** to enter your own keys. They are stored only in this browser (`localStorage`), never on the stick and never in this repository.
+
+- **TMDb**: an API key (v3) or read access token (v4), from your TMDb account's API settings: https://www.themoviedb.org/settings/api
+- **OpenSubtitles**: an API key, plus optional username and password, from https://www.opensubtitles.com/en/consumers. Downloading missing English subtitles is optional and off by default. Downloaded files are saved as `<video name>.en.srt` beside the video.
+
+## Subtitles during playback
+
+`catalog.js` stores only the subtitle path (`subtitleUrl`) and file name (`subtitleName`). When a movie plays, the page reads the subtitle file in this order:
+
+1. subtitle text embedded in an older `catalog.js`, if present;
+2. a file chosen with **Add Movies Folder** or **Select Files**;
+3. the remembered stick folder, if access was granted;
+4. a normal request, when the page is served over `http://` or `https://`.
+
+Chrome does not let a `file://` page read neighbouring files directly. If `index.html` is opened as `file://` and none of the first three sources is available, the movie still plays and a message says subtitles are unavailable and suggests the folder picker. Using **Refresh library** once grants the remembered stick access, so subtitles then load on later `file://` visits.
+
+## Controller (Xbox / standard gamepad)
+
+| Where | Control | Action |
+| --- | --- | --- |
+| Library | D-pad or left stick | Move the focus ring across cards, tabs, search and buttons |
+| Library | A | Open details (or press the focused button) |
+| Library | B | Back: clear search or filters |
+| Library | X | Toggle Watched on the focused card |
+| Library | Y | Jump to search |
+| Library | LB / RB | Previous / next tab (All, Unwatched, Resume) |
+| Library | View | Open Settings |
+| Details | A | Play or Resume |
+| Details | B | Back |
+| Player | A or Start | Play / pause |
+| Player | D-pad left / right | Seek -10 s / +10 s |
+| Player | LT / RT | Seek -30 s / +30 s |
+| Player | D-pad up / down, right stick up / down | Volume +5% / -5% |
+| Player | Y | Toggle captions |
+| Player | X | Toggle mute |
+| Player | B | Exit the player and save the resume point |
+
+## Keyboard
+
+Arrow keys move, Enter opens details and plays, Esc goes back, Space pauses, Left/Right skip 10 seconds, C toggles captions, F toggles fullscreen.
+
+## Publishing
+
+The app is static. GitHub Pages can serve `index.html`, but the movies stay on the stick, so use **Refresh library** or the folder pickers to give the page access to the stick.
