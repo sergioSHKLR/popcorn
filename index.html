@@ -1668,25 +1668,6 @@ window.MOVIE_CATALOG = [
           return;
         }
 
-        // Priority 2: ./catalog.json if served over http://localhost (gracefully skipped on content://)
-        if (window.location.protocol.startsWith('http')) {
-          try {
-            const res = await fetch('./catalog.json', { cache: 'no-store' });
-            if (res.ok) {
-              const json = await res.json();
-              if (Array.isArray(json) && json.length > 0) {
-                state.movies = normalizeCatalogItems(json);
-                state.sourceMode = 'catalog';
-                updateSourceStatus('catalog.js');
-                refreshView();
-                return;
-              }
-            }
-          } catch (e) {
-            // Fall through to the empty library
-          }
-        }
-
         // Priority 3: empty library (clean empty state)
         state.movies = [];
         state.sourceMode = 'empty';
