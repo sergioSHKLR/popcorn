@@ -1,6 +1,6 @@
 # USB Cinema
 
-Current version: **v1.0.0** (see [CHANGELOG.md](CHANGELOG.md)). The version is defined once as `APP_VERSION` in `index.html`, and `SW_VERSION` in `sw.js` must match it. It is bumped with every push.
+Current version: **v1.0.1** (see [CHANGELOG.md](CHANGELOG.md)). The version is defined once as `APP_VERSION` in `index.html`, and `SW_VERSION` in `sw.js` must match it. It is bumped with every push.
 
 USB Cinema is a single-page offline movie player. Copy this repository to a USB stick and open `index.html` directly from the stick (`file://`). No server and no network are needed to browse and play.
 
@@ -64,7 +64,7 @@ Open **Settings** to enter your own keys. They are stored only in this browser (
 
 When a TMDb key is set, **Refresh library** also asks TMDb for the movie's videos and stores the best YouTube trailer id as `trailerKey` in `posters/<folder>.json` and in `catalog.js`. It prefers an official Trailer, then any Trailer, then a Teaser, with English videos first. Details cached by an older refresh get the trailer id added on the next refresh. Catalogs without `trailerKey` still work.
 
-When the movie has a `trailerKey`, the details page shows a **Trailer** button that plays it. Over `http://` or `https://` (for example GitHub Pages) it opens a player with a youtube-nocookie.com embed, and closing it stops playback. When `index.html` is opened directly as `file://`, YouTube refuses embedded playback, so the button opens the trailer on youtube.com in a new tab instead. Without an internet connection the button is disabled and its tooltip says "Trailer needs internet".
+When the movie has a `trailerKey`, the details page shows a **Trailer** button that plays it. Over `http://` or `https://` (for example GitHub Pages) it opens a player with a youtube-nocookie.com embed, and closing it stops playback. When `index.html` is opened directly as `file://`, YouTube refuses embedded playback, so the button opens `trailer.html` on GitHub Pages in a popup, which embeds the trailer from an https origin (needs internet). Without an internet connection the button is disabled and its tooltip says "Trailer needs internet".
 
 If a movie has a trailer id, **Trailer** plays it. If it has no trailer id but has a year, **Trailer** opens a YouTube search for "<Title> <Year> trailer" in a new tab, which works without a TMDb key. Home videos without a year get no button. To fill in trailer ids, save a TMDb key in Settings and press **Refresh library**.
 

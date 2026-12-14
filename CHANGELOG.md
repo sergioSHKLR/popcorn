@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1 — 2026-12-14
+
+- Trailers from `file://`: when a movie has a trailer id, Trailer opens the hosted page `trailer.html` on GitHub Pages in a popup. That page has a real https origin, so the YouTube embed plays in Chrome instead of failing with error 153 or being handed to the YouTube Android app. Esc, the Close button, or B on the controller closes the popup.
+- Movies without a trailer id: Trailer now shows a dialog, "Trailer not fetched yet. Add a free TMDb key in Settings and press Refresh to play trailers here.", with Open Settings, Search YouTube anyway, and Close. The controller and arrow keys move between these buttons. The YouTube search may still open the YouTube app on a Chromebook.
+- Over http(s) and in the installed app, trailers still play in the in-page player.
+
 ## v1.0.0 — 2026-12-14
 
 First numbered release.

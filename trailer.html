@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#090a0d" />
+  <title>Trailer · USB Cinema</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #090a0d; color: #e6e9ef; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; }
+    h1 { font-size: 1rem; font-weight: 700; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .actions { display: flex; gap: 8px; }
+    button, a.btn { background: #262d3d; color: #e6e9ef; border: 1px solid #384359; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 0.86rem; cursor: pointer; text-decoration: none; }
+    button:focus-visible, a.btn:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
+    main { flex: 1; position: relative; background: #000; }
+    iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .hint { padding: 6px 16px; font-size: 0.78rem; color: #8b93a3; }
+    .missing { padding: 40px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="title">Trailer</h1>
+    <div class="actions">
+      <button type="button" id="fs-btn">Fullscreen</button>
+      <button type="button" id="close-btn">Close</button>
+    </div>
+  </header>
+  <main id="stage"></main>
+  <div class="hint">Press Esc, or B on the controller, to close this window.</div>
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var key = params.get('v') || '';
+      var title = params.get('t') || '';
+      var stage = document.getElementById('stage');
+      if (title) {
+        document.getElementById('title').textContent = title + ' — Trailer';
+        document.title = title + ' — Trailer · USB Cinema';
+      }
+      if (/^[A-Za-z0-9_-]{6,20}$/.test(key)) {
+        var frame = document.createElement('iframe');
+        frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(key) + '?autoplay=1&rel=0';
+        frame.title = 'Movie trailer';
+        frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        frame.referrerPolicy = 'strict-origin-when-cross-origin';
+        stage.appendChild(frame);
+      } else {
+        stage.innerHTML = '<p class="missing">No trailer was specified.</p>';
+      }
+      function closeWindow() {
+        // Stop playback before closing.
+        var f = stage.querySelector('iframe');
+        if (f) f.src = 'about:blank';
+        window.close();
+      }
+      document.getElementById('close-btn').addEventListener('click', closeWindow);
+      document.getElementById('fs-btn').addEventListener('click', function () {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !document.fullscreenElement) closeWindow();
+      });
+      // Controller: B closes the window.
+      var bWas = false;
+      function poll() {
+        var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+        var down = false;
+        for (var i = 0; i < pads.length; i++) {
+          var pad = pads[i];
+          if (pad && pad.buttons && pad.buttons[1] && (pad.buttons[1].pressed || pad.buttons[1].value > 0.5)) down = true;
+        }
+        if (down && !bWas) closeWindow();
+        bWas = down;
+        requestAnimationFrame(poll);
+      }
+      if (navigator.getGamepads) requestAnimationFrame(poll);
+      document.getElementById('close-btn').focus();
+    })();
+  </script>
+</body>
+</html>

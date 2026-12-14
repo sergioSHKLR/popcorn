@@ -1,12 +1,13 @@
 /* USB Cinema service worker: caches the app shell only. */
 /* Keep SW_VERSION equal to APP_VERSION in index.html. */
-const SW_VERSION = '1.0.0';
+const SW_VERSION = '1.0.1';
 const CACHE = 'usb-cinema-shell-v' + SW_VERSION;
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './favicon.svg',
+  './trailer.html',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

@@ -1749,6 +1749,22 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="trailer-missing-modal" role="dialog" aria-modal="true" aria-labelledby="trailer-missing-title">
+    <div class="modal-card" style="max-width: 520px;">
+      <div class="modal-header">
+        <h2 id="trailer-missing-title" style="font-size: 1.1rem; font-weight: 700;">Trailer</h2>
+        <button type="button" id="trailer-missing-close-x" class="btn btn-secondary" style="padding: 6px 10px;" aria-label="Close">Esc</button>
+      </div>
+      <p style="font-size: 0.9rem; color: var(--text-secondary);">Trailer not fetched yet. Add a free TMDb key in Settings and press Refresh to play trailers here.</p>
+      <p style="font-size: 0.78rem; color: var(--text-muted, #8b93a3);">"Search YouTube anyway" opens a youtube.com search, which on a Chromebook may open the YouTube Android app instead of playing in Chrome.</p>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px;">
+        <button type="button" id="trailer-missing-settings" class="btn btn-accent">Open Settings</button>
+        <button type="button" id="trailer-missing-search" class="btn btn-secondary">Search YouTube anyway</button>
+        <button type="button" id="trailer-missing-close" class="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="schema-modal">
     <div class="modal-card">
       <div class="modal-header">
@@ -2826,6 +2842,49 @@ window.MOVIE_CATALOG = [
         } catch (e) { /* ignore */ }
       }
 
+      const TRAILER_PAGE = 'https://sergioshklr.github.io/popcorn/trailer.html';
+      let trailerMissingOpener = null;
+
+      function trailerMissingOpen() {
+        const m = document.getElementById('trailer-missing-modal');
+        return Boolean(m && m.classList.contains('open'));
+      }
+
+      function openTrailerMissingDialog() {
+        trailerMissingOpener = document.activeElement;
+        document.getElementById('trailer-missing-modal').classList.add('open');
+        navEnter(document.getElementById('trailer-missing-modal'), document.getElementById('trailer-missing-settings'));
+      }
+
+      function closeTrailerMissingDialog() {
+        if (!trailerMissingOpen()) return;
+        document.getElementById('trailer-missing-modal').classList.remove('open');
+        const btn = document.getElementById('detail-trailer-btn');
+        if (btn && btn.offsetParent) navSetFocus(btn);
+      }
+
+      function wireTrailerMissingDialog() {
+        const modal = document.getElementById('trailer-missing-modal');
+        document.getElementById('trailer-missing-close').addEventListener('click', closeTrailerMissingDialog);
+        document.getElementById('trailer-missing-close-x').addEventListener('click', closeTrailerMissingDialog);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeTrailerMissingDialog(); });
+        document.getElementById('trailer-missing-settings').addEventListener('click', () => {
+          closeTrailerMissingDialog();
+          openSettings();
+        });
+        document.getElementById('trailer-missing-search').addEventListener('click', () => {
+          const movie = state.selectedMovie;
+          closeTrailerMissingDialog();
+          if (!movie) return;
+          if (navigator.onLine === false) { showToast(TRAILER_OFFLINE_TIP); return; }
+          const w = window.open(trailerSearchUrl(movie), '_blank', 'noopener');
+          if (!w) showToast('Could not open YouTube (popup blocked)');
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && trailerMissingOpen()) { e.stopPropagation(); e.preventDefault(); closeTrailerMissingDialog(); }
+        }, true);
+      }
+
       function trailerOpen() {
         const modal = document.getElementById('trailer-modal');
         return Boolean(modal && modal.classList.contains('open'));
@@ -2836,15 +2895,15 @@ window.MOVIE_CATALOG = [
         if (!movie) return;
         if (!movie.trailerKey) {
           if (!movieHasYear(movie)) return;
-          if (navigator.onLine === false) { showToast(TRAILER_OFFLINE_TIP); return; }
-          const w = window.open(trailerSearchUrl(movie), '_blank', 'noopener');
-          if (!w) showToast('Could not open YouTube (popup blocked)');
+          openTrailerMissingDialog();
           return;
         }
         if (navigator.onLine === false) { showToast(TRAILER_OFFLINE_TIP); return; }
-        // file:// pages have a null origin, which YouTube embeds reject (error 153), so open YouTube in a new tab.
+        // file:// pages have a null origin, which YouTube embeds reject (error 153), and youtube.com/watch links
+        // can be handed to the YouTube Android app on ChromeOS. Open the hosted trailer page (https origin) instead.
         if (location.protocol === 'file:') {
-          const w = window.open('https://www.youtube.com/watch?v=' + encodeURIComponent(movie.trailerKey), '_blank', 'noopener');
+          const url = TRAILER_PAGE + '?v=' + encodeURIComponent(movie.trailerKey) + '&t=' + encodeURIComponent((movie.title || '') + (movie.year ? ' (' + movie.year + ')' : ''));
+          const w = window.open(url, 'usb-cinema-trailer', 'popup=yes,width=1120,height=700');
           if (!w) showToast('Could not open the trailer (popup blocked)');
           return;
         }
@@ -2863,7 +2922,7 @@ window.MOVIE_CATALOG = [
         return true;
       }
 
-      const APP_VERSION = '1.0.0';
+      const APP_VERSION = '1.0.1';
       window.APP_VERSION = APP_VERSION;
 
       function showAppVersion() {
@@ -4539,7 +4598,7 @@ window.MOVIE_CATALOG = [
 
       function gpMode() {
         if (els.playerOverlay.classList.contains('open')) return 'player';
-        const modalIds = ['settings-modal', 'refresh-modal', 'help-modal', 'schema-modal'];
+        const modalIds = ['settings-modal', 'refresh-modal', 'help-modal', 'schema-modal', 'trailer-missing-modal'];
         if (modalIds.some((id) => { const m = document.getElementById(id); return m && m.classList.contains('open'); })) return 'modal';
         if (trailerOpen()) return 'trailer';
         if (els.detailView.classList.contains('open')) return 'detail';
@@ -4547,7 +4606,7 @@ window.MOVIE_CATALOG = [
       }
 
       function gpOpenModal() {
-        for (const id of ['settings-modal', 'refresh-modal', 'help-modal', 'schema-modal']) {
+        for (const id of ['settings-modal', 'refresh-modal', 'help-modal', 'schema-modal', 'trailer-missing-modal']) {
           const m = document.getElementById(id);
           if (m && m.classList.contains('open')) return m;
         }
@@ -4968,6 +5027,7 @@ window.MOVIE_CATALOG = [
       (window.__catalogReady || Promise.resolve()).then(async () => {
         wireLibraryTools();
         wireTrailer();
+        wireTrailerMissingDialog();
         showAppVersion();
         setupPwa();
         initGamepad();
