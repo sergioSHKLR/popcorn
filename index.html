@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>USB Cinema — Offline Media Deck</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#090a0d" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <style>
     /* ==========================================================================
        1. DESIGN TOKENS & RESET (ZERO EXTERNAL DEPENDENCIES)
@@ -930,6 +934,9 @@
       font-size: 0.86rem;
     }
 
+    .app-version { font-size: 0.7rem; font-weight: 500; color: var(--text-muted, #8b93a3); opacity: 0.8; margin-left: 4px; letter-spacing: 0.02em; }
+    .nav-focus, .gp-focus { outline: 3px solid var(--accent-primary, #38bdf8) !important; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.25); }
+    .trailer-hint { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1300; background: #1d2433; border: 1px solid var(--accent-primary, #38bdf8); color: #fff; padding: 10px 14px; border-radius: 10px; display: flex; gap: 12px; align-items: center; font-size: 0.9rem; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
     .gp-focus {
       outline: 3px solid var(--border-focus) !important;
       outline-offset: 3px;
@@ -1241,6 +1248,7 @@
       <div>
         <div class="brand-title">
           USB Cinema
+          <span class="app-version" data-app-version></span>
           <span class="badge-offline">100% Offline</span>
           <button type="button" id="open-help-btn" class="help-btn" title="How this stick works" aria-label="How this stick works">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -1304,6 +1312,9 @@
         </svg>
         <span>Select Files (Android)</span>
       </button>
+          <button type="button" id="install-app-btn" class="btn btn-secondary" style="display: none;" title="Install USB Cinema as an app">
+            <span>Install app</span>
+          </button>
 
         </div>
       </details>
@@ -1481,7 +1492,7 @@
   <div class="modal-backdrop" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
     <div class="modal-card help-card">
       <div class="modal-header">
-        <h2 id="help-title" style="font-size: 1.1rem; font-weight: 700;">How this stick works</h2>
+        <h2 id="help-title" style="font-size: 1.1rem; font-weight: 700;">How this stick works <span class="app-version" data-app-version></span></h2>
         <button type="button" id="close-help-btn" class="btn btn-secondary" style="padding: 6px 10px;">Esc</button>
       </div>
 
@@ -2697,15 +2708,20 @@ window.MOVIE_CATALOG = [
       // ======================================================================
       function openDetailView(movie) {
         state.selectedMovie = movie;
+        detailOpenerIndex = state.focusedIndex;
         renderDetailView(movie);
         els.detailView.classList.add('open');
-        els.detailPlayBtn.focus();
+        navEnter(els.detailView, els.detailPlayBtn);
       }
 
       function closeDetailView() {
         state.selectedMovie = null;
         els.detailView.classList.remove('open');
+        document.querySelectorAll('.nav-focus').forEach((n) => n.classList.remove('nav-focus'));
+        if (detailOpenerIndex !== null) state.focusedIndex = detailOpenerIndex;
         focusCardAtIndex(state.focusedIndex);
+        const card = els.posterGrid.querySelectorAll('.poster-card')[state.focusedIndex];
+        if (card && GP && GP.focusEl && GP.focusEl !== card) { gpSetFocus(card); }
       }
 
       function renderDetailView(movie) {
@@ -2762,16 +2778,52 @@ window.MOVIE_CATALOG = [
       // ---- Trailer ----
       const TRAILER_OFFLINE_TIP = 'Trailer needs internet';
 
+      function trailerSearchUrl(movie) {
+        const q = [movie.title || '', movie.year || '', 'trailer'].filter(Boolean).join(' ');
+        return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+      }
+
+      function movieHasYear(movie) {
+        return Boolean(movie && /^(19|20)\d{2}$/.test(String(movie.year || '').trim()));
+      }
+
       function updateTrailerButton(movie) {
         const wrap = document.getElementById('detail-trailer-wrap');
         const btn = document.getElementById('detail-trailer-btn');
         if (!wrap || !btn) return;
         const key = movie && movie.trailerKey;
-        wrap.style.display = key ? 'inline-flex' : 'none';
+        const search = !key && movieHasYear(movie);
+        wrap.style.display = key || search ? 'inline-flex' : 'none';
         const offline = navigator.onLine === false;
         btn.disabled = offline;
-        wrap.title = offline ? TRAILER_OFFLINE_TIP : 'Play trailer';
-        btn.title = offline ? TRAILER_OFFLINE_TIP : 'Play trailer';
+        const label = search ? 'Search YouTube for the trailer' : 'Play trailer';
+        wrap.title = offline ? TRAILER_OFFLINE_TIP : label;
+        btn.title = offline ? TRAILER_OFFLINE_TIP : label;
+        btn.setAttribute('data-trailer-mode', search ? 'search' : 'play');
+      }
+
+      // One-time hint when a TMDb key is saved but no movie has a trailer id yet.
+      function maybeShowTrailerHint() {
+        try {
+          const settings = loadSettings();
+          if (!settings.tmdbKey || !state.movies.length) return;
+          if (state.movies.some((m) => m.trailerKey)) return;
+          if (localStorage.getItem('usb_cinema_trailer_hint_v1')) return;
+          localStorage.setItem('usb_cinema_trailer_hint_v1', '1');
+          const hint = document.createElement('div');
+          hint.className = 'trailer-hint';
+          hint.id = 'trailer-hint';
+          hint.setAttribute('role', 'status');
+          hint.innerHTML = '<span>Press Refresh to fetch trailers.</span>';
+          const close = document.createElement('button');
+          close.type = 'button';
+          close.className = 'btn btn-secondary';
+          close.textContent = 'OK';
+          close.addEventListener('click', () => hint.remove());
+          hint.appendChild(close);
+          document.body.appendChild(hint);
+          setTimeout(() => hint.remove(), 15000);
+        } catch (e) { /* ignore */ }
       }
 
       function trailerOpen() {
@@ -2781,7 +2833,14 @@ window.MOVIE_CATALOG = [
 
       function openTrailer() {
         const movie = state.selectedMovie;
-        if (!movie || !movie.trailerKey) return;
+        if (!movie) return;
+        if (!movie.trailerKey) {
+          if (!movieHasYear(movie)) return;
+          if (navigator.onLine === false) { showToast(TRAILER_OFFLINE_TIP); return; }
+          const w = window.open(trailerSearchUrl(movie), '_blank', 'noopener');
+          if (!w) showToast('Could not open YouTube (popup blocked)');
+          return;
+        }
         if (navigator.onLine === false) { showToast(TRAILER_OFFLINE_TIP); return; }
         // file:// pages have a null origin, which YouTube embeds reject (error 153), so open YouTube in a new tab.
         if (location.protocol === 'file:') {
@@ -2802,6 +2861,81 @@ window.MOVIE_CATALOG = [
         const btn = document.getElementById('detail-trailer-btn');
         if (btn && btn.offsetParent) btn.focus();
         return true;
+      }
+
+      const APP_VERSION = '1.0.0';
+      window.APP_VERSION = APP_VERSION;
+
+      function showAppVersion() {
+        document.querySelectorAll('[data-app-version]').forEach((el) => { el.textContent = 'v' + APP_VERSION; });
+        document.title = document.title.replace(/\s+v\d+\.\d+\.\d+$/, '') + ' v' + APP_VERSION;
+      }
+
+      // ---- PWA: service worker (http/https only) and install button ----
+      let deferredInstallPrompt = null;
+
+      function showUpdateToast(worker) {
+        if (document.getElementById('update-toast')) return;
+        const toast = document.createElement('div');
+        toast.className = 'trailer-hint';
+        toast.id = 'update-toast';
+        toast.setAttribute('role', 'status');
+        const text = document.createElement('span');
+        text.textContent = 'Update available, reload';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-accent';
+        btn.textContent = 'Reload';
+        btn.addEventListener('click', () => {
+          worker.postMessage('SKIP_WAITING');
+        });
+        toast.appendChild(text);
+        toast.appendChild(btn);
+        document.body.appendChild(toast);
+      }
+
+      function setupPwa() {
+        const installBtn = document.getElementById('install-app-btn');
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          if (installBtn) installBtn.style.display = '';
+        });
+        window.addEventListener('appinstalled', () => {
+          deferredInstallPrompt = null;
+          if (installBtn) installBtn.style.display = 'none';
+        });
+        if (installBtn) installBtn.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          const promptEvent = deferredInstallPrompt;
+          deferredInstallPrompt = null;
+          installBtn.style.display = 'none';
+          try { await promptEvent.prompt(); } catch (e) { /* dismissed */ }
+        });
+        if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+        const registerSw = async () => {
+          try {
+            const hadController = Boolean(navigator.serviceWorker.controller);
+            const reg = await navigator.serviceWorker.register('./sw.js');
+            const watch = (worker) => {
+              if (!worker) return;
+              worker.addEventListener('statechange', () => {
+                if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateToast(worker);
+              });
+            };
+            if (reg.waiting && hadController) showUpdateToast(reg.waiting);
+            watch(reg.installing);
+            reg.addEventListener('updatefound', () => watch(reg.installing));
+            let reloading = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              if (reloading || !hadController) return;
+              reloading = true;
+              location.reload();
+            });
+          } catch (e) { /* service worker unavailable */ }
+        };
+        if (document.readyState === 'complete') registerSw();
+        else window.addEventListener('load', registerSw);
       }
 
       function wireTrailer() {
@@ -3004,8 +3138,29 @@ window.MOVIE_CATALOG = [
           const m = document.getElementById(mid);
           if (m && m.classList.contains('open')) {
             if (e.key === 'Escape' && !(mid === 'refresh-modal' && refreshRunning)) m.classList.remove('open');
+            const arrow = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+            const ae = document.activeElement;
+            const typing = ae && ((ae.tagName === 'INPUT' && ae.type !== 'checkbox') || ae.tagName === 'TEXTAREA');
+            if (arrow && !(typing && (arrow === 'left' || arrow === 'right'))) {
+              e.preventDefault();
+              navMove(arrow);
+            }
             return;
           }
+        }
+
+        // 0. Dialogs: arrows move focus between controls
+        const dialogScope = trailerOpen() ? document.getElementById('trailer-modal') : gpOpenModal();
+        if (dialogScope) {
+          const arrow = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+          const tag = document.activeElement ? document.activeElement.tagName : '';
+          const typing = tag === 'INPUT' && !['checkbox'].includes(document.activeElement.type) || tag === 'TEXTAREA' || tag === 'SELECT';
+          if (arrow && !(typing && (arrow === 'left' || arrow === 'right'))) {
+            e.preventDefault();
+            navMove(arrow);
+            return;
+          }
+          if (arrow) return;
         }
 
         // 1. Modal open
@@ -3042,7 +3197,13 @@ window.MOVIE_CATALOG = [
         }
 
         // 3. Detail Page open
-        if (els.detailView.classList.contains('open')) {
+        if (els.detailView.classList.contains('open') && !trailerOpen() && !gpOpenModal()) {
+          const arrow = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+          if (arrow) {
+            e.preventDefault();
+            navMove(arrow);
+            return;
+          }
           if (e.key === 'Escape' || e.key === 'Backspace') {
             if (document.activeElement.tagName !== 'INPUT') {
               e.preventDefault();
@@ -3217,6 +3378,7 @@ window.MOVIE_CATALOG = [
       // Help
       function openHelp() {
         els.helpModal.classList.add('open');
+        navEnter(els.helpModal, document.getElementById('close-help-btn'));
       }
       els.openHelpBtn.addEventListener('click', openHelp);
       els.closeHelpBtn.addEventListener('click', () => els.helpModal.classList.remove('open'));
@@ -3226,7 +3388,7 @@ window.MOVIE_CATALOG = [
       if (location.hash === '#help') openHelp();
 
       // Scraper Schema Modal
-      els.openSchemaBtn.addEventListener('click', () => els.schemaModal.classList.add('open'));
+      els.openSchemaBtn.addEventListener('click', () => { els.schemaModal.classList.add('open'); navEnter(els.schemaModal); });
       els.closeSchemaBtn.addEventListener('click', () => els.schemaModal.classList.remove('open'));
       els.schemaModal.addEventListener('click', (e) => {
         if (e.target === els.schemaModal) els.schemaModal.classList.remove('open');
@@ -3957,10 +4119,30 @@ window.MOVIE_CATALOG = [
           return null;
         }
         if (stick.handle) {
+          // Reuse the remembered stick whenever access is still granted (installed apps keep it),
+          // so Refresh does not ask to pick the folder again.
+          if ((await queryStickPermission(stick.handle, true)) === 'granted') {
+            stick.readable = true;
+            stick.writable = true;
+            updateReconnectButton();
+            return stick.handle;
+          }
+          if ((await queryStickPermission(stick.handle, false)) === 'granted') {
+            stick.readable = true;
+            stick.writable = false;
+            updateReconnectButton();
+            return stick.handle;
+          }
           const granted = await requestStickPermission(stick.handle, true);
           if (granted) {
             stick.readable = true;
             stick.writable = true;
+            updateReconnectButton();
+            return stick.handle;
+          }
+          if (await requestStickPermission(stick.handle, false)) {
+            stick.readable = true;
+            stick.writable = false;
             updateReconnectButton();
             return stick.handle;
           }
@@ -4081,11 +4263,28 @@ window.MOVIE_CATALOG = [
               } else if (!libLooksLikeRelease(item)) {
                 notes.push('home video: no online lookup');
               }
-              if (onlineOk && settings.tmdbEnabled && settings.tmdbKey && meta && meta.tmdb_id && typeof meta.trailerKey !== "string" && stick.writable && posterDir) {
-                // Metadata cached before trailers were supported: add the trailer id.
+              if (onlineOk && settings.tmdbEnabled && settings.tmdbKey && posterDir && navigator.onLine !== false &&
+                  (!meta || typeof meta.trailerKey !== 'string' || !meta.trailerKey)) {
+                // Backfill the trailer id: cached metadata from older refreshes, metadata without a TMDb id, or an earlier empty result.
                 try {
-                  meta = Object.assign({}, meta, { trailerKey: await tmdbTrailerKey(meta.tmdb_id, settings.tmdbKey) });
-                  await libWriteFile(posterDir, metaName, JSON.stringify(meta, null, 2) + '\n');
+                  let next = meta ? Object.assign({}, meta) : null;
+                  if (next && next.tmdb_id) {
+                    next.trailerKey = await tmdbTrailerKey(next.tmdb_id, settings.tmdbKey);
+                  } else {
+                    const qTitle = (next && next.title) || title;
+                    const qYear = String((next && next.year) || year || '');
+                    const fetched = await tmdbFetchMeta(qTitle, qYear, settings.tmdbKey);
+                    if (fetched) {
+                      next = Object.assign({}, fetched.meta, next || {});
+                      if (!next.tmdb_id) next.tmdb_id = fetched.meta.tmdb_id;
+                      next.trailerKey = fetched.meta.trailerKey || '';
+                    }
+                  }
+                  if (next) {
+                    meta = next;
+                    if (stick.writable) await libWriteFile(posterDir, metaName, JSON.stringify(meta, null, 2) + '\n');
+                    if (meta.trailerKey) notes.push('trailer found');
+                  }
                 } catch (e) {
                   notes.push(e.message || 'trailer lookup failed');
                 }
@@ -4212,6 +4411,7 @@ window.MOVIE_CATALOG = [
         document.getElementById('setting-os-pass').value = s.osPass || '';
         document.getElementById('setting-os-enabled').checked = Boolean(s.osEnabled);
         document.getElementById('settings-modal').classList.add('open');
+        navEnter(document.getElementById('settings-modal'), document.getElementById('setting-tmdb-key'));
       }
 
       function closeSettings() {
@@ -4397,7 +4597,13 @@ window.MOVIE_CATALOG = [
         }
 
         if (mode === 'modal') {
-          if (b || a || start) {
+          if (dirFire) navMove(dir);
+          if (a) {
+            const items = navItems(navScope());
+            const cur = navCurrent(navScope(), items);
+            if (cur) cur.click();
+          }
+          if (b || start) {
             const m = gpOpenModal();
             if (m && m.id !== 'refresh-modal') m.classList.remove('open');
             else if (m && !refreshRunning) m.classList.remove('open');
@@ -4430,12 +4636,24 @@ window.MOVIE_CATALOG = [
         }
 
         if (mode === 'trailer') {
-          if (b || a || start || y) closeTrailer();
+          if (dirFire) navMove(dir);
+          if (a) {
+            const items = navItems(navScope());
+            const cur = navCurrent(navScope(), items);
+            if (cur && cur.id === 'close-trailer-btn') closeTrailer();
+            else closeTrailer();
+          }
+          if (b || start || y) closeTrailer();
           return;
         }
 
         if (mode === 'detail') {
-          if (a) els.detailPlayBtn.click();
+          if (dirFire) navMove(dir);
+          if (a) {
+            const items = navItems(els.detailView);
+            const cur = navCurrent(els.detailView, items) || els.detailPlayBtn;
+            cur.click();
+          }
           if (y) openTrailer();
           if (b) closeDetailView();
           if (x && state.selectedMovie) els.detailWatchedBtn.click();
@@ -4518,6 +4736,81 @@ window.MOVIE_CATALOG = [
         document.querySelectorAll('.gp-focus').forEach((el) => el.classList.remove('gp-focus'));
         GP.focusEl = null;
       }
+
+      // Spatial navigation inside the details view and dialogs.
+      let detailOpenerIndex = null;
+
+      function navScope() {
+        if (trailerOpen()) return document.getElementById('trailer-modal');
+        const modal = gpOpenModal();
+        if (modal) return modal;
+        if (els.detailView.classList.contains('open')) return els.detailView;
+        return null;
+      }
+
+      function navItems(scope) {
+        if (!scope) return [];
+        return Array.from(scope.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'))
+          .filter((el) => !el.disabled && el.offsetParent !== null && el.getAttribute('aria-hidden') !== 'true' && el.type !== 'hidden');
+      }
+
+      function navSetFocus(el) {
+        document.querySelectorAll('.nav-focus').forEach((n) => n.classList.remove('nav-focus'));
+        if (!el) return;
+        el.classList.add('nav-focus');
+        try { el.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+
+      function navCurrent(scope, items) {
+        const active = document.activeElement;
+        if (active && items.includes(active)) return active;
+        const marked = items.find((el) => el.classList.contains('nav-focus'));
+        return marked || null;
+      }
+
+      function navMove(dir) {
+        const scope = navScope();
+        const items = navItems(scope);
+        if (!items.length) return;
+        const current = navCurrent(scope, items);
+        if (!current) { navSetFocus(items[0]); return; }
+        const cr = current.getBoundingClientRect();
+        const cx = cr.left + cr.width / 2;
+        const cy = cr.top + cr.height / 2;
+        let best = null;
+        let bestScore = Infinity;
+        for (const el of items) {
+          if (el === current) continue;
+          const r = el.getBoundingClientRect();
+          const dx = r.left + r.width / 2 - cx;
+          const dy = r.top + r.height / 2 - cy;
+          let primary;
+          let secondary;
+          if (dir === 'left') { if (dx >= -4) continue; primary = -dx; secondary = Math.abs(dy); }
+          else if (dir === 'right') { if (dx <= 4) continue; primary = dx; secondary = Math.abs(dy); }
+          else if (dir === 'up') { if (dy >= -4) continue; primary = -dy; secondary = Math.abs(dx); }
+          else { if (dy <= 4) continue; primary = dy; secondary = Math.abs(dx); }
+          const score = primary + secondary * 2.2;
+          if (score < bestScore) { bestScore = score; best = el; }
+        }
+        if (best) navSetFocus(best);
+        else navSetFocus(current);
+      }
+
+      function navEnter(scope, preferred) {
+        const items = navItems(scope);
+        const target = preferred && items.includes(preferred) ? preferred : items[0];
+        if (target) navSetFocus(target);
+      }
+
+      document.addEventListener('focusin', (e) => {
+        const scope = navScope();
+        if (scope && scope.contains(e.target) && e.target.classList) {
+          document.querySelectorAll('.nav-focus').forEach((n) => { if (n !== e.target) n.classList.remove('nav-focus'); });
+          if (navItems(scope).includes(e.target)) e.target.classList.add('nav-focus');
+        }
+      });
 
       function gpMove(dir) {
         const { all, cards } = gpFocusables();
@@ -4675,9 +4968,12 @@ window.MOVIE_CATALOG = [
       (window.__catalogReady || Promise.resolve()).then(async () => {
         wireLibraryTools();
         wireTrailer();
+        showAppVersion();
+        setupPwa();
         initGamepad();
         await initCatalog();
         await restoreStickHandle();
+        maybeShowTrailerHint();
       });
     })();
   </script>
