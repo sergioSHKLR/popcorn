@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.4 — 2026-12-15
+
+- The library now opens on the Unwatched filter on first load and after every reload. The app does not remember the last filter picked, so Unwatched is always the starting filter. The Unwatched tab is highlighted at start, and LB/RB on the controller move on from it.
+- The header badge "100% Offline" is now a live connection indicator: "Online" with the Lucide wifi icon in green, or "Offline" with the Lucide wifi-off icon in gray. It updates when the connection goes up or down and announces changes to screen readers. The page title is now just "Popcorn".
+- Trailers play on demand: pressing Trailer on a movie without a saved trailer id looks the trailer up on TMDb right away, so no Refresh is needed. It uses the movie's TMDb id when known (from `catalog.js` or `posters/<folder>.json`), otherwise it searches by title and year. Under `file://` the trailer window opens immediately, inside the click, so the pop-up blocker allows it, and switches to the trailer once found. Found trailer ids are kept in memory and, when the stick is writable, saved to `catalog.js` and the movie's `posters/<folder>.json`. Refresh now also stores each movie's TMDb id in `catalog.js`.
+- Trailer failures show a toast: no TMDb key, no TMDb match, a TMDb error with its HTTP status (including a rejected key, 401), no trailer on TMDb, or a blocked pop-up.
+- Keys from `tmdb.txt`: under `file://`, when no TMDb key is loaded and the MovieStick folder has not been picked, Trailer shows "To use the TMDb key in tmdb.txt, pick your MovieStick folder once (Choose your MovieStick folder)." and a dialog with a **Choose your MovieStick folder** button. A remembered stick is read on load. If its permission has lapsed, the first Trailer click asks for access and then continues into the trailer. Key files also accept a leading "Bearer " and Windows (CRLF) line endings. A v4 token is sent as `Authorization: Bearer`; a v3 key is sent as `api_key`.
+- The `trailer.html` loading page shows "Looking up the trailer…" while the trailer id is being fetched.
+
 ## v1.0.3 — 2026-12-15
 
 - Renamed the app from USB Cinema to Popcorn in the page title, header, manifest, trailer page and README. Internal storage names are unchanged, so saved progress, settings and the remembered stick carry over.

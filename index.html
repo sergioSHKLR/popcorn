@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Popcorn — Offline Media Deck</title>
+  <title>Popcorn</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -134,6 +134,11 @@
       color: var(--accent-primary);
       border: 1px solid rgba(56, 189, 248, 0.3);
     }
+
+    .badge-offline { display: inline-flex; align-items: center; gap: 4px; }
+    .badge-offline svg { width: 12px; height: 12px; }
+    .badge-offline.is-online { background: rgba(34, 197, 94, 0.14); color: #4ade80; border-color: rgba(34, 197, 94, 0.35); }
+    .badge-offline.is-offline { background: rgba(148, 163, 184, 0.14); color: #94a3b8; border-color: rgba(148, 163, 184, 0.35); }
 
     .help-btn {
       width: 22px;
@@ -1253,7 +1258,7 @@
         <div class="brand-title">
           Popcorn
           <span class="app-version" data-app-version></span>
-          <span class="badge-offline">100% Offline</span>
+          <span class="badge-offline" id="net-badge" role="status" aria-live="polite"></span>
           <button type="button" id="open-help-btn" class="help-btn" title="How this stick works" aria-label="How this stick works">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
               <circle cx="12" cy="12" r="9"/>
@@ -1267,10 +1272,10 @@
 
     <!-- Clean Local-Only Filter Tabs (No Trending / No Torrent Tabs) -->
     <nav class="filter-tabs" aria-label="Library Filters">
-      <button type="button" class="tab-btn active" data-filter="all">
+      <button type="button" class="tab-btn" data-filter="all">
         All <span class="tab-count" id="count-all">0</span>
       </button>
-      <button type="button" class="tab-btn" data-filter="unwatched">
+      <button type="button" class="tab-btn active" data-filter="unwatched">
         Unwatched <span class="tab-count" id="count-unwatched">0</span>
       </button>
       <button type="button" class="tab-btn" data-filter="resume">
@@ -1759,9 +1764,10 @@
         <h2 id="trailer-missing-title" style="font-size: 1.1rem; font-weight: 700;">Trailer</h2>
         <button type="button" id="trailer-missing-close-x" class="btn btn-secondary" style="padding: 6px 10px;" aria-label="Close">Esc</button>
       </div>
-      <p style="font-size: 0.9rem; color: var(--text-secondary);">Trailer not fetched yet. Add a free TMDb key in Settings and press Refresh to play trailers here.</p>
+      <p id="trailer-missing-text" style="font-size: 0.9rem; color: var(--text-secondary);">Trailer not fetched yet. Add a free TMDb key in Settings and press Refresh to play trailers here.</p>
       <p style="font-size: 0.78rem; color: var(--text-muted, #8b93a3);">"Search YouTube anyway" opens a youtube.com search, which on a Chromebook may open the YouTube Android app instead of playing in Chrome.</p>
       <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px;">
+        <button type="button" id="trailer-missing-pick" class="btn btn-accent" style="display: none;">Choose your MovieStick folder</button>
         <button type="button" id="trailer-missing-settings" class="btn btn-accent">Open Settings</button>
         <button type="button" id="trailer-missing-search" class="btn btn-secondary">Search YouTube anyway</button>
         <button type="button" id="trailer-missing-close" class="btn btn-secondary">Close</button>
@@ -1870,7 +1876,7 @@ window.MOVIE_CATALOG = [
         posterIndex: new Map(), // normalizedKey -> { url, name, isObjectUrl }
         subtitleIndex: new Map(), // normalizedKey -> { file, url, name }
         filteredMovies: [],
-        activeFilter: 'all', // 'all' | 'unwatched' | 'resume'
+        activeFilter: 'unwatched', // 'all' | 'unwatched' | 'resume' (library opens on Unwatched)
         searchQuery: '',
         focusedIndex: 0,
         selectedMovie: null,
@@ -2082,6 +2088,7 @@ window.MOVIE_CATALOG = [
           subtitleName: item.subtitleName || (item.subtitleUrl ? safeDecode(item.subtitleUrl.split('/').pop()) : ''),
           subtitleText: typeof item.subtitleText === 'string' ? item.subtitleText : '',
           trailerKey: typeof item.trailerKey === 'string' && /^[A-Za-z0-9_-]{6,20}$/.test(item.trailerKey) ? item.trailerKey : '',
+          tmdb_id: Number(item.tmdb_id) > 0 ? Number(item.tmdb_id) : null,
           isDemo: false
         }));
       }
@@ -2882,6 +2889,21 @@ window.MOVIE_CATALOG = [
           closeTrailerMissingDialog();
           openSettings();
         });
+        document.getElementById('trailer-missing-pick').addEventListener('click', async () => {
+          const movie = state.selectedMovie;
+          closeTrailerMissingDialog();
+          try {
+            const root = await chooseStickRoot();
+            if (root) {
+              await loadStickKeysFromHandle(root);
+              await refreshLibrary(root);
+            }
+          } catch (e) { /* picker cancelled */ }
+          if (movie && loadSettings().tmdbKey) {
+            state.selectedMovie = movie;
+            showToast('TMDb key loaded. Press Trailer again.');
+          }
+        });
         document.getElementById('trailer-missing-search').addEventListener('click', () => {
           const movie = state.selectedMovie;
           closeTrailerMissingDialog();
@@ -2900,27 +2922,191 @@ window.MOVIE_CATALOG = [
         return Boolean(modal && modal.classList.contains('open'));
       }
 
-      function openTrailer() {
-        const movie = state.selectedMovie;
-        if (!movie) return;
-        if (!movie.trailerKey) {
-          if (!movieHasYear(movie)) return;
-          openTrailerMissingDialog();
-          return;
+
+      // ---- On-demand trailer lookup when Trailer is pressed ----
+      const trailerLookupCache = new Map();
+
+      function trailerPopupUrl(movie, key) {
+        return TRAILER_PAGE + '?v=' + encodeURIComponent(key) + '&t=' + encodeURIComponent((movie.title || '') + (movie.year ? ' (' + movie.year + ')' : ''));
+      }
+
+      function movieFolderLabel(movie) {
+        const rel = safeDecode(String(movie.videoUrl || movie.id || '')).replace(/\\/g, '/');
+        const parts = rel.split('/').filter(Boolean);
+        const i = parts.findIndex((x) => x.toLowerCase() === 'movies');
+        if (i >= 0 && parts.length - i >= 3) return parts[i + 1];
+        if (parts.length >= 2) return parts[parts.length - 2];
+        return '';
+      }
+
+      async function cachedTmdbId(movie) {
+        if (movie.tmdb_id) return movie.tmdb_id;
+        if (!stick.handle || !stick.readable) return null;
+        const label = movieFolderLabel(movie);
+        if (!label) return null;
+        try {
+          const dir = await libFindChildDir(stick.handle, ['posters']);
+          if (!dir) return null;
+          const entries = await libList(dir);
+          const want = (label + '.json').toLowerCase();
+          const hit = entries.find((e) => e.kind === 'file' && e.name.toLowerCase() === want);
+          if (!hit) return null;
+          const meta = JSON.parse(await libReadText(hit));
+          return meta && Number(meta.tmdb_id) > 0 ? Number(meta.tmdb_id) : null;
+        } catch (e) { return null; }
+      }
+
+      function tmdbStatusText(err) {
+        const msg = String((err && err.message) || err || '');
+        if (/rejected/.test(msg)) return 'TMDb rejected the API key (401). Check the key in Settings.';
+        const m = msg.match(/HTTP (\d+)/);
+        if (m) return 'TMDb returned an error (HTTP ' + m[1] + ').';
+        return 'Could not reach TMDb. Check the internet connection.';
+      }
+
+      // Returns { key, tmdbId } or throws / returns { error }
+      async function lookupTrailerOnDemand(movie, apiKey) {
+        const cacheId = movie.id || movie.videoUrl;
+        if (trailerLookupCache.has(cacheId)) return trailerLookupCache.get(cacheId);
+        let tmdbId = await cachedTmdbId(movie);
+        if (!tmdbId) {
+          const params = { query: movie.title || '' };
+          if (movieHasYear(movie)) params.year = String(movie.year).trim();
+          const data = await tmdbGet('/search/movie', params, apiKey);
+          const results = (data && data.results) || [];
+          const chosen = results.find((r) => libCloseEnough(movie.title || '', r.title || r.original_title || '', movie.year, r.release_date)) || results[0];
+          if (!chosen) return { error: 'TMDb found no match for "' + (movie.title || '') + '".' };
+          tmdbId = chosen.id;
         }
-        if (navigator.onLine === false) { showToast(TRAILER_OFFLINE_TIP); return; }
-        // file:// pages have a null origin, which YouTube embeds reject (error 153), and youtube.com/watch links
-        // can be handed to the YouTube Android app on ChromeOS. Open the hosted trailer page (https origin) instead.
+        const data = await tmdbGet('/movie/' + tmdbId + '/videos', {}, apiKey);
+        const key = pickTrailer(data && data.results);
+        const result = key ? { key, tmdbId } : { error: 'TMDb has no trailer for this movie.', tmdbId };
+        if (key) trailerLookupCache.set(cacheId, result);
+        return result;
+      }
+
+      async function persistTrailerKey(movie) {
+        if (!stick.handle || !stick.writable) return;
+        try {
+          // Update the cached metadata JSON.
+          const label = movieFolderLabel(movie);
+          const dir = label ? await libFindChildDir(stick.handle, ['posters']) : null;
+          if (dir) {
+            const entries = await libList(dir);
+            const hit = entries.find((e) => e.kind === 'file' && e.name.toLowerCase() === (label + '.json').toLowerCase());
+            if (hit) {
+              try {
+                const meta = JSON.parse(await libReadText(hit));
+                meta.trailerKey = movie.trailerKey;
+                if (movie.tmdb_id && !meta.tmdb_id) meta.tmdb_id = movie.tmdb_id;
+                await libWriteFile(dir, hit.name, JSON.stringify(meta, null, 2));
+              } catch (e) { /* leave cache alone */ }
+            }
+          }
+          // Update catalog.js if it exists.
+          const cat = await libGetFile(stick.handle, 'catalog.js');
+          if (!cat) return;
+          const text = await libReadText(cat);
+          const start = text.indexOf('[');
+          const end = text.lastIndexOf(']');
+          if (start < 0 || end < start) return;
+          const list = JSON.parse(text.slice(start, end + 1));
+          let changed = false;
+          list.forEach((item) => {
+            if (item && (item.id === movie.id || item.videoUrl === movie.videoUrl)) {
+              item.trailerKey = movie.trailerKey;
+              if (movie.tmdb_id) item.tmdb_id = movie.tmdb_id;
+              changed = true;
+            }
+          });
+          if (!changed) return;
+          const body = text.slice(0, start) + JSON.stringify(list, null, 2).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + text.slice(end + 1);
+          await libWriteFile(stick.handle, 'catalog.js', body);
+        } catch (e) { /* catalog stays as it was */ }
+      }
+
+      function playTrailerKey(movie, popup) {
         if (location.protocol === 'file:') {
-          const url = TRAILER_PAGE + '?v=' + encodeURIComponent(movie.trailerKey) + '&t=' + encodeURIComponent((movie.title || '') + (movie.year ? ' (' + movie.year + ')' : ''));
+          const url = trailerPopupUrl(movie, movie.trailerKey);
+          if (popup && !popup.closed) { try { popup.location.href = url; return; } catch (e) { /* fall through */ } }
           const w = window.open(url, 'usb-cinema-trailer', 'popup=yes,width=1120,height=700');
-          if (!w) showToast('Could not open the trailer (popup blocked)');
+          if (!w) showToast('Could not open the trailer: the pop-up was blocked. Allow pop-ups for this page.');
           return;
         }
+        if (popup && !popup.closed) { try { popup.close(); } catch (e) { /* ignore */ } }
         document.getElementById('trailer-frame').src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(movie.trailerKey) + '?autoplay=1&rel=0';
         document.getElementById('trailer-title').textContent = movie.title + ' — Trailer';
         document.getElementById('trailer-modal').classList.add('open');
         document.getElementById('close-trailer-btn').focus();
+      }
+
+      async function openTrailer() {
+        const movie = state.selectedMovie;
+        if (!movie) return;
+        if (movie.trailerKey) {
+          if (navigator.onLine === false) { showToast(TRAILER_OFFLINE_TIP); return; }
+          // file:// pages have a null origin, which YouTube embeds reject (error 153), and youtube.com/watch links
+          // can be handed to the YouTube Android app on ChromeOS. Open the hosted trailer page (https origin) instead.
+          playTrailerKey(movie, null);
+          return;
+        }
+        if (!movieHasYear(movie) && !movie.tmdb_id) return;
+        // Open the loading popup synchronously, inside the click, before any await, so the pop-up blocker allows it.
+        let popup = null;
+        if (location.protocol === 'file:' && navigator.onLine !== false) {
+          popup = window.open(TRAILER_PAGE + '?loading=1&t=' + encodeURIComponent(movie.title || ''), 'usb-cinema-trailer', 'popup=yes,width=1120,height=700');
+        }
+        const closePopup = () => { if (popup && !popup.closed) { try { popup.close(); } catch (e) { /* ignore */ } } popup = null; };
+        let settings = loadSettings();
+        if (!settings.tmdbKey && stick.handle && !stick.readable) {
+          // Remembered stick whose permission lapsed: ask now, inside this click, then read the key files.
+          const granted = (await requestStickPermission(stick.handle, true)) || (await requestStickPermission(stick.handle, false));
+          if (granted) {
+            stick.readable = true;
+            stick.writable = (await queryStickPermission(stick.handle, true)) === 'granted';
+            updateReconnectButton();
+            await loadStickKeysFromHandle(stick.handle);
+            bindStickMedia().catch(() => {});
+            settings = loadSettings();
+          }
+        } else if (!settings.tmdbKey && stick.handle && stick.readable) {
+          await loadStickKeysFromHandle(stick.handle);
+          settings = loadSettings();
+        }
+        if (!settings.tmdbKey) {
+          const pickBtn = document.getElementById('trailer-missing-pick');
+          const text = document.getElementById('trailer-missing-text');
+          if (!stick.handle) {
+            showToast('To use the TMDb key in tmdb.txt, pick your MovieStick folder once (Choose your MovieStick folder).');
+            if (text) text.textContent = 'No TMDb key is loaded yet. If tmdb.txt is on the stick, choose the MovieStick folder once so Popcorn can read it. Or type a TMDb key in Settings.';
+            if (pickBtn) pickBtn.style.display = '';
+          } else {
+            showToast('No TMDb key found. Check tmdb.txt on the stick, or add a key in Settings.');
+            if (text) text.textContent = 'Trailer not fetched yet. Add a free TMDb key in Settings to play trailers here.';
+            if (pickBtn) pickBtn.style.display = 'none';
+          }
+          closePopup();
+          openTrailerMissingDialog();
+          return;
+        }
+        if (navigator.onLine === false) { closePopup(); showToast(TRAILER_OFFLINE_TIP); return; }
+        if (location.protocol === 'file:' && !popup) { showToast('Could not open the trailer: the pop-up was blocked. Allow pop-ups for this page.'); return; }
+        showToast('Looking up the trailer on TMDb…');
+        lookupTrailerOnDemand(movie, settings.tmdbKey).then(async (result) => {
+          if (result && result.tmdbId && !movie.tmdb_id) movie.tmdb_id = result.tmdbId;
+          if (!result || !result.key) {
+            closePopup();
+            showToast((result && result.error) || 'No trailer found.');
+            return;
+          }
+          movie.trailerKey = result.key;
+          updateTrailerButton(movie);
+          playTrailerKey(movie, popup);
+          await persistTrailerKey(movie);
+        }).catch((err) => {
+          closePopup();
+          showToast(tmdbStatusText(err));
+        });
       }
 
       function closeTrailer() {
@@ -2932,9 +3118,26 @@ window.MOVIE_CATALOG = [
         return true;
       }
 
-      const APP_VERSION = '1.0.3';
+      const APP_VERSION = '1.0.4';
       let stickKeysReloadPending = false;
       window.APP_VERSION = APP_VERSION;
+
+      // ---- Online/offline indicator ----
+      const NET_ICON_ONLINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01" /><path d="M2 8.82a15 15 0 0 1 20 0" /><path d="M5 12.859a10 10 0 0 1 14 0" /><path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg>';
+      const NET_ICON_OFFLINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01" /><path d="M8.5 16.429a5 5 0 0 1 7 0" /><path d="M5 12.859a10 10 0 0 1 5.17-2.69" /><path d="M19 12.859a10 10 0 0 0-2.007-1.523" /><path d="M2 8.82a15 15 0 0 1 4.177-2.643" /><path d="M22 8.82a15 15 0 0 0-11.288-3.764" /><path d="m2 2 20 20" /></svg>';
+      function updateNetBadge() {
+        const el = document.getElementById('net-badge');
+        if (!el) return;
+        const online = navigator.onLine !== false;
+        el.classList.toggle('is-online', online);
+        el.classList.toggle('is-offline', !online);
+        el.innerHTML = (online ? NET_ICON_ONLINE : NET_ICON_OFFLINE) + '<span>' + (online ? 'Online' : 'Offline') + '</span>';
+        el.title = online ? 'Internet connection available' : 'No internet connection';
+      }
+      window.addEventListener('online', updateNetBadge);
+      window.addEventListener('offline', updateNetBadge);
+      updateNetBadge();
+
 
       function showAppVersion() {
         document.querySelectorAll('[data-app-version]').forEach((el) => { el.textContent = 'v' + APP_VERSION; });
@@ -3518,6 +3721,7 @@ window.MOVIE_CATALOG = [
       function cleanSecret(value) {
         let v = String(value == null ? '' : value).replace(/^\uFEFF/, '').trim();
         v = v.replace(/^export\s+/i, '').trim();
+        v = v.replace(/^bearer\s+/i, '').trim();
         if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1).trim();
         return v;
       }
@@ -4569,6 +4773,7 @@ window.MOVIE_CATALOG = [
                 subtitleUrl: subRel ? libUrlPath(subRel) : '',
                 subtitleName: subName,
                 trailerKey: (meta && typeof meta.trailerKey === 'string') ? meta.trailerKey : '',
+                tmdb_id: (meta && meta.tmdb_id) || undefined,
                 _videoHandle: item.video,
                 _subHandle: best ? best.handle : null
               });

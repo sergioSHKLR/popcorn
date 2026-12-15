@@ -48,6 +48,8 @@
         frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
         frame.referrerPolicy = 'strict-origin-when-cross-origin';
         stage.appendChild(frame);
+      } else if (params.get('loading') === '1') {
+        stage.innerHTML = '<p class="missing">Looking up the trailer…</p>';
       } else {
         stage.innerHTML = '<p class="missing">No trailer was specified.</p>';
       }

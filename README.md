@@ -1,6 +1,6 @@
 # Popcorn
 
-Current version: **v1.0.3** (see [CHANGELOG.md](CHANGELOG.md)). The version is defined once as `APP_VERSION` in `index.html`, and `SW_VERSION` in `sw.js` must match it. It is bumped with every push.
+Current version: **v1.0.4** (see [CHANGELOG.md](CHANGELOG.md)). The version is defined once as `APP_VERSION` in `index.html`, and `SW_VERSION` in `sw.js` must match it. It is bumped with every push.
 
 Popcorn is a single-page offline movie player. Copy this repository to a USB stick and open `index.html` directly from the stick (`file://`). No server and no network are needed to browse and play.
 
@@ -89,7 +89,9 @@ When a TMDb key is set, **Refresh library** also asks TMDb for the movie's video
 
 When the movie has a `trailerKey`, the details page shows a **Trailer** button that plays it. Over `http://` or `https://` (for example GitHub Pages) it opens a player with a youtube-nocookie.com embed, and closing it stops playback. When `index.html` is opened directly as `file://`, YouTube refuses embedded playback, so the button opens `trailer.html` on GitHub Pages in a popup, which embeds the trailer from an https origin (needs internet). Without an internet connection the button is disabled and its tooltip says "Trailer needs internet".
 
-If a movie has a trailer id, **Trailer** plays it. If it has no trailer id but has a year, **Trailer** opens a YouTube search for "<Title> <Year> trailer" in a new tab, which works without a TMDb key. Home videos without a year get no button. To fill in trailer ids, save a TMDb key in Settings and press **Refresh library**.
+If a movie has a trailer id, **Trailer** plays it. If it has no trailer id, **Trailer** looks it up on TMDb right away when a TMDb key is loaded, so you do not need to press Refresh first. It uses the movie's TMDb id when known, otherwise it searches by title and year. Under `file://`, the trailer window opens immediately and shows "Looking up the trailer…" until the trailer is found. A trailer found this way is remembered, and saved to `catalog.js` when Popcorn has write access to the stick.
+
+If no TMDb key is loaded, **Trailer** shows a dialog. Under `file://`, when the MovieStick folder has not been picked yet, it says: "To use the TMDb key in tmdb.txt, pick your MovieStick folder once (Choose your MovieStick folder)." The dialog has a **Choose your MovieStick folder** button. It also offers **Open Settings**, **Search YouTube anyway** and **Close**. If the lookup fails, a toast explains why (no TMDb match, a TMDb error with its status, no trailer found, or a blocked pop-up). Home videos without a year get no button.
 
 ## Subtitles during playback
 

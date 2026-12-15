@@ -1,6 +1,6 @@
 /* Popcorn service worker: caches the app shell only. */
 /* Keep SW_VERSION equal to APP_VERSION in index.html. */
-const SW_VERSION = '1.0.3';
+const SW_VERSION = '1.0.4';
 const CACHE = 'usb-cinema-shell-v' + SW_VERSION;
 const SHELL = [
   './',
