@@ -1,6 +1,6 @@
 # Popcorn
 
-Current version: **v1.0.4** (see [CHANGELOG.md](CHANGELOG.md)). The version is defined once as `APP_VERSION` in `index.html`, and `SW_VERSION` in `sw.js` must match it. It is bumped with every push.
+Current version: **v1.0.5** (see [CHANGELOG.md](CHANGELOG.md)). The version is defined once as `APP_VERSION` in `index.html`, and `SW_VERSION` in `sw.js` must match it. It is bumped with every push.
 
 Popcorn is a single-page offline movie player. Copy this repository to a USB stick and open `index.html` directly from the stick (`file://`). No server and no network are needed to browse and play.
 
@@ -31,7 +31,7 @@ Folder names use the form `Title (Year)`, optionally followed by tags such as `[
 
 When the library is empty, press **Choose your MovieStick folder** and pick the stick's top folder, the one that holds `Movies/` and `posters/`. That one pick finds every movie, its poster and its subtitles, and writes `catalog.js`. **Refresh library** in the header does the same. The browser remembers the folder, so later refreshes are one click (or **Reconnect stick** if the browser asks for permission again).
 
-Other pickers (**Add Movies Folder**, **Add Posters Folder**, **Select Files (Android)**) are under **More options**. If you pick `Movies/` itself by mistake, the movies and subtitles still load, and a hint says to pick the stick's top folder (MovieStick) to include posters. In browsers without folder access for writing, choosing the root folder still loads movies, posters and subtitles together, but cannot save `catalog.js`.
+Other pickers (**Add Movies Folder**, **Add Posters Folder**, **Select Files (Android)**) are in the **More** menu (three dots) in the top bar. If you pick `Movies/` itself by mistake, the movies and subtitles still load, and a hint says to pick the stick's top folder (MovieStick) to include posters. In browsers without folder access for writing, choosing the root folder still loads movies, posters and subtitles together, but cannot save `catalog.js`.
 
 ## Refresh library (built into the page)
 
@@ -52,6 +52,10 @@ There is no separate script to run. Use a Chromium browser such as Chrome or Edg
 The stick is remembered in the browser. On a later visit, if the browser wants permission again, press **Reconnect stick** or **Refresh library** to allow it.
 
 Without any keys, scanning, subtitle matching, cleanup and `catalog.js` writing still work.
+
+## Top bar
+
+The top bar is one row. On the left is the Popcorn wordmark with the popcorn icon and the version. Search is in the middle. On the right are a small online/offline icon, **Refresh** (icon only on narrow screens) and the **More** menu (three dots) with **Choose your MovieStick folder**, **Add Movies Folder**, **Add Posters Folder**, **Select Files (Android)**, **Settings**, **Help and controller map**, **catalog.js Format**, **Install app** and **Clear Library**. The All / Unwatched / Resume filters are chips on the row below. In the More menu, the arrow keys or the D-pad move between items, Enter or A opens one, and Esc or B closes the menu.
 
 ## Settings
 
@@ -104,6 +108,23 @@ If no TMDb key is loaded, **Trailer** shows a dialog. Under `file://`, when the 
 
 Chrome does not let a `file://` page read neighbouring files directly. If `index.html` is opened as `file://` and none of the first three sources is available, the movie still plays and a message says subtitles are unavailable and suggests the folder picker. Using **Refresh library** once grants the remembered stick access, so subtitles then load on later `file://` visits.
 
+## Subtitle sync and a different subtitle
+
+**Sync during playback.** If the subtitles are early or late, move them while the movie plays:
+
+| Action | Keyboard | Controller |
+| --- | --- | --- |
+| Earlier by 0.25 s | **G** or **[** | **LB** |
+| Later by 0.25 s | **H** or **]** | **RB** |
+| Earlier / later by 1 s | **Shift+G** or **Shift+[** / **Shift+H** or **Shift+]** | Right stick left / right |
+| Reset to 0 | **R** | Press the right stick |
+| Timing panel (buttons, Reset, save to file) | **S** | **View** |
+| Different subtitle | **D** | Timing panel, then **Different subtitle…** |
+
+An on-screen message shows the offset, for example "Subtitles +1.25 s (later)". "Later" means the subtitles appear later on screen. The offset is saved per movie in this browser and applied again the next time the movie plays. The timing panel is docked at the top right and does not cover the picture. **Save timing into the .srt** writes the offset into the subtitle file on the stick and keeps the old file as a backup next to it, with a name ending in .srt.bak. It needs write access to the stick.
+
+**Different subtitle.** Press **Different subtitle** on the details page, or **D** in the player. Popcorn lists English subtitles from OpenSubtitles (it needs the OpenSubtitles key from Settings or the key file on the stick, and the internet). Each row shows the release name, download count, uploader, Trusted and HI flags and fps. Green rows match your video file, and the one in use is marked **Current**. Pick a row with the mouse, Enter or controller **A**. The download replaces the movie's subtitle file on the stick, the old file is kept as a backup ending in .srt.bak, and the track reloads at the same playback position. If the stick is not writable, the subtitle is loaded for this session only and **Save to stick** lets you choose the stick folder to keep it. Missing key, offline, network failure, rejected key, download limit (406) and rate limit (429) each show a message in the picker.
+
 ## Controller (Xbox / standard gamepad)
 
 | Where | Control | Action |
@@ -127,10 +148,15 @@ Chrome does not let a `file://` page read neighbouring files directly. If `index
 | Player | Y | Toggle captions |
 | Player | X | Toggle mute |
 | Player | B | Exit the player and save the resume point |
+| Player | LB / RB | Subtitles earlier / later by 0.25 s |
+| Player | Right stick left / right | Subtitles earlier / later by 1 s |
+| Player | Press the right stick | Reset subtitle timing |
+| Player | View | Open the subtitle timing panel |
+| Subtitle picker | D-pad, A, B | Move through the list, pick, close |
 
 ## Keyboard
 
-Arrow keys move, Enter opens details and plays, Esc goes back, Space pauses, Left/Right skip 10 seconds, C toggles captions, F toggles fullscreen.
+Arrow keys move, Enter opens details and plays, Esc goes back, Space pauses, Left/Right skip 10 seconds, C toggles captions, F toggles fullscreen. In the player: **G** or **[** and **H** or **]** move the subtitles earlier and later (0.25 s, or 1 s with Shift), **R** resets the timing, **S** opens the timing panel and **D** opens the different subtitle picker.
 
 ## Publishing
 
@@ -146,4 +172,6 @@ Over `http://` or `https://` (for example GitHub Pages), the app can be installe
 
 ## Credits
 
-The app icon is the [Lucide](https://lucide.dev/icons/popcorn) "popcorn" icon, used under the ISC license (Copyright (c) Lucide Icons and Contributors).
+The app icon is the [Lucide](https://lucide.dev/icons/popcorn) "popcorn" icon, used under the ISC license (Copyright (c) Lucide Icons and Contributors). The other toolbar and menu icons are also Lucide icons (ISC license).
+
+The Popcorn wordmark uses [Martian Mono](https://github.com/evilmartians/mono), Copyright 2020 The Martian Mono Project Authors, under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL). A subset of the font, limited to the letters of the wordmark, is embedded in the app file.

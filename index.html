@@ -87,114 +87,109 @@
       top: 0;
       z-index: 40;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 16px clamp(16px, 3vw, 40px);
-      background: rgba(9, 10, 13, 0.9);
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      padding: 12px clamp(16px, 3vw, 40px) 10px;
+      background: rgba(9, 10, 13, 0.92);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .topbar-row {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      flex: 0 0 auto;
     }
 
     .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #e50914 0%, #991b1b 100%);
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #e50914;
       display: grid;
       place-items: center;
-      box-shadow: 0 4px 16px rgba(229, 9, 20, 0.4);
+      box-shadow: 0 4px 14px rgba(229, 9, 20, 0.35);
       flex-shrink: 0;
     }
 
-    .brand-title {
-      font-size: 1.15rem;
+    /* Brand wordmark: Martian Mono at its condensed width (subset to the wordmark, embedded, SIL OFL 1.1). */
+    @font-face {
+      font-family: "Martian Mono Brand";
+      src: url(data:font/woff2;base64,d09GMgABAAAAAAoEABQAAAAAEcwAAAmZAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhwbIBwqP0hWQVI/BmA/U1RBVIFQJzgATC+BGBEICoNwg0Awji4BNgIkAxALEAAEIAWHHgcgDAcbNRBRlHHSSCm+KIzBPU2Ja6XFCcvC1HpZL28LxfGrOVOvfHm+OX5XLyoe/tF76r6XfCUZACWxMrvZagB0yxqqwAqnH6nas5XQ5e/X2kO14Wcue2L4if09s4bJdEKmBDwTKYHpDP9/bm/33vd4QMAb+lOjokbHfLGb1UJJQufMYuP7qjjDFwP6i8bIy/+Hhqlzz/D2ZlHr4KYqH/JuuPvWXu1OcEK8AZWXCZERkSJqP2/+JingUYH3LoCkRF+FqyMgy8ZUta5PVQ1ZXZawLIsk1CLTZJw9vj6UQAMIqSPaDt4ZqhL9ubj6Wg8Gs0poW1xs9l9++YkWgnUxmNdNYzSwCoXmh3AmG5ft8H1gYsPWvii+dZm/4j5dckfeD9yU/O14lCieB1kbJJQI5P9b5DvCi9s1il/kKlBe6V/4G+b9xXRgugkh9CVGW8Rs46ufbhXGgtXPFVpjhPEoBDQcMIcqRq4d8q6AqNwEmJLafet6MxpPD+YM8ToFkRBU+ImsMuZAMTujE/vIrwUHu/E3FvTy/rV9Yc6gmD4QUr+or3n0npNPQ+/XxYDhlt+bDntjF+DvNDCAouwKx0msGGS0CZFkTVqhKpMunm53oqbRgolBZ2k/bd9pD7eHTiAAanimO9qsxswjcAp2FlipKRgdME+YE4wMEV7p1NMgQYihkpgDnfh90I3/m3rk/dCP/7pjMHPIeLeVhqGsHjgUDuB7Ui9ILak0N5rJexsymDp2eDOmmVj3huw8etS6I0eqKot65/FYf6yqnthx7FisP368Fmy/p2L6VTuOWHfU71+8cIQG1Z1a/f7Lk1WxvtuWmSFVda9iMH/HPb28bR+PEJ/Tj82bz4fGdT6m61LF+vae1Jqoi2rXdMktdaXuBYddV0jO4X1zffbDZQ6LRhN9O/ovm4bdt+GW6+8ffdz1uNX/YLCntaLxG59ZvPIRjz1+3Dg9OsQxXcy8kZ26+vpcSwm9+5Fgd7d/Bu/anFr5kqOHkn4v5nQ6oXAO6Ay7f9OtNzw89hiIyrk/ccawjX3y0eP68TF2RPF6UP2RgDS7VyYZsjv6PtNogQLPF5QlmcbdyY+nYQdSgR0Y/i84ue+PN/WSK/fYt6fy6UDDUNlXKR8/+Pl+/uvn11wfuGXDUwezTxNWPCwbYkF8lpdcPPWxn8B5yAE5dz0Qj8tPgQbzgbUaYdUk8OfmMHcSQSabtex6mXjdtp5mWl3LZJcfa+YpEU8kR48HhOe8npj3WSNzzN27NTec5GG3pmVW31w13lS1b/q49fJAqQgIUzivPD3e34xFiZA9MxFZE/aJDKQhpQ7wLX3Kgc3sc0icr5GQwMdzIRFk4nHybMdx26P4dnJTdNyBppnyPR+lDA4TBw/mTfXQSIhRLkKCt1qch0Kc5yOyA766zYQwAnKYm47fgLW4Dk5NsL2wSucOO+3Km2cvtXExt+eeu5eSnZo6/u3rvqYZ4bxjub414iq1fT0xbhkf6746f8sXjUbT46Y6ihgSI9xwCJ5xVLlnWGbfvasxdVomaPX8P2XyuGQ+Hc9oaFWKDicsOzRN05L+lHL0So8N43ouH94LH9PCGF0a4fHogza8g/tHL/0jrnSkT/VOyLVYX89dB0TAQCJdCZDjQbD9c7k6+p3CBAqGAu5QMEg8lrw9hBAQeL9Bsh0i6XimzolBxzcBdcV3hR1g1NwALExoWY47xpMdzwsImSlt6Gs1mh1mteJrmTpIHZrIuM6JAyedeYOkHh1ZMBgW4kKAVThr0q55cMvGPn9+9/67gcGBXmRzeZo+PG9sJkqjUSwOjAyoN2q6UEp7rXFKIVMqzZq1ZMG8xQumjQP2hJdlalZjM6+oaiiU1Bplwo4unPdvS987hXDZ7bl9aV91ryLhsJgO3+4PFO1aGygUEgZFs7N0MWssJ2/srEI0cnFMIv58oYiiRGS92W77TFHyODaqCwnoeQiihTXaUm8CYY7Sb13TNMiyHINIUXVRrdScXakWbhkumwQL4AuYCzNHJROISF4yvNeEULNZVdjlUqlsp2dWXyS4dJwmymZ8fsm/zyx7F48hErEW6EMji7UHS4PhrmwXfHj7AabEPKmM0TKKXLZMKRYV5ciVXsdxeq8cuTd/RLbNWLnlyH8f0U4FhyMPLFr/4BI9eyogwHHB9y0IEVEILN/MI6HBkUBKIyrUUzTvp5QYKM29SKRz9H0fdSAzD7JA/lFJSpIge7U0NwF+XBM9z7gmxwzwTGvgY1gCP+DKSbBuR0ZtgxRKolSg11KnvX38crBRrwwMVOqNwZeP32rzG+/UxtOnpRGTBJmpLJRqezKBDAM+qPEgidKsJdOyk6ZMyi5cMqtWimeDKl0oHSSTrWq+nhiuuglDN47fxkdo6BfOthy/MdTn7u0/wuFwsN97ne24foe8eDxscMPOYCRatVrZ7FFpuE9RVpvIiDBNGuyG7T0fGMh3XR9Rx3Tk92C7SoA+wmgPKnUCSpB8TUEl0GG/BkgjJaABaBrUarkm4OaAUBTwPJ0j5xx1W3EKwErcOAkWCUaRJQyDAeirJHpevumulsvLlimN11KdoiQaPeWREVeAsmSJOA2nFankEVjIMPejJONa16Rp0zTt8WM/mYTSw3JSFXFN07D4vPS4r7YKVr1u2mm+IE4ldv36xR2IE147uOy/fNn4L4/k4HxXECgqqLqIqT74BIn43CwQaM8RbzSataFaq2XRv6iSxfOoKkaIEYVUAvLXmkrUPxqNMBYQIFk3kHvCySecUv4iXfPUdGv0Og88DoAAgAAHPD0/DpshxgYAAF71v/8TAMC7noL0EcUGnuMCuhIEP8/b81cJdp5GY/Pp4SN/hafde1JPAHJqDD23PjeaylJFZY6JTKeVA3xAR2GRZ0pDnaPC3X6pdGVcTh0TY0NZ16XxZp2giVMUqviZUj9+p8Lo+J9KVTbUMdQ56mpyLPUMz5nU189FNDAyV0EVfzPVJuaj1GjyjZcbYnxuchVcTV9DUV5BC4GIIDIIMB6yhteRzGgpJgqxEocmcAQBDa8k60TBMGpD/wJcQ7NSDGWjpfYxVPjByivKdNsxXq6Bqw4ZWZ1OVpj583U38VW7rTLXYoRlxbrIqlf5JcapbKRDsvKoKvmeEI8gaDUff9VmTedrR9oW4K70yjYidFZU1jBVzF9DWOtqrk/GfORkBTO46FRL4SNAIYW2lrTgiGdOqryqvUVt1TlHm+AqTpOIToSXZgytyEKaVUhhseGo754EznxrlV3tmkCta9+0CAgDP4928yeTuwEAAAA=) format("woff2");
+      font-weight: 100 800;
+      font-stretch: 75% 112.5%;
+      font-display: swap;
+    }
+
+    .brand-name {
+      font-family: "Martian Mono Brand", "Martian Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-stretch: 75%;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      font-size: 1.12rem;
+      letter-spacing: -0.01em;
+      line-height: 1;
     }
 
-    .badge-offline {
-      font-size: 0.68rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent-primary);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-    }
-
-    .badge-offline { display: inline-flex; align-items: center; gap: 4px; }
-    .badge-offline svg { width: 12px; height: 12px; }
-    .badge-offline.is-online { background: rgba(34, 197, 94, 0.14); color: #4ade80; border-color: rgba(34, 197, 94, 0.35); }
-    .badge-offline.is-offline { background: rgba(148, 163, 184, 0.14); color: #94a3b8; border-color: rgba(148, 163, 184, 0.35); }
-
-    .help-btn {
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: transparent;
-      color: var(--text-secondary);
-      display: grid;
+    .net-dot {
+      display: inline-grid;
       place-items: center;
-      flex-shrink: 0;
-      cursor: pointer;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      flex: 0 0 auto;
+      color: #94a3b8;
     }
-
-    .help-btn:hover,
-    .help-btn:focus-visible {
-      color: var(--text-primary);
-      border-color: var(--accent-primary);
-      outline: none;
-    }
-
-    .help-btn svg {
-      width: 13px;
-      height: 13px;
+    .net-dot svg { width: 17px; height: 17px; }
+    .net-dot.is-online { color: #4ade80; }
+    .net-dot.is-offline { color: #94a3b8; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
 
     .filter-tabs {
       display: flex;
       align-items: center;
-      gap: 6px;
-      background: var(--bg-surface);
-      padding: 4px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-subtle);
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
 
     .tab-btn {
-      padding: 7px 14px;
-      border-radius: var(--radius-sm);
-      font-size: 0.85rem;
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      font-size: 0.84rem;
       font-weight: 600;
       color: var(--text-secondary);
       transition: all 0.18s ease;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
     }
 
     .tab-btn:hover {
       color: var(--text-primary);
+      border-color: rgba(255, 255, 255, 0.22);
     }
 
     .tab-btn.active {
       background: var(--bg-elevated);
+      border-color: rgba(255, 255, 255, 0.28);
       color: var(--text-primary);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     }
 
     .tab-count {
@@ -206,17 +201,21 @@
       color: var(--text-secondary);
     }
 
-    .topbar-actions {
+    .topbar-cluster {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex: 0 0 auto;
     }
 
     .search-box {
       position: relative;
       display: flex;
       align-items: center;
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 460px;
+      margin-inline: auto;
     }
 
     .search-box svg {
@@ -232,16 +231,30 @@
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
-      padding: 8px 12px 8px 34px;
+      padding: 0 12px 0 34px;
+      height: 36px;
       font-size: 0.85rem;
-      width: 200px;
-      transition: border-color 0.2s, width 0.2s;
+      width: 100%;
+      transition: border-color 0.2s;
     }
 
     .search-input:focus {
       outline: none;
       border-color: var(--accent-primary);
-      width: 240px;
+    }
+
+    /* Top bar controls share one height and the Lucide icon set. */
+    .topbar .btn { height: 36px; padding: 0 12px; }
+    .topbar .btn.btn-icon { width: 36px; padding: 0; }
+    .topbar .btn svg { flex: 0 0 auto; }
+    @media (max-width: 640px) {
+      .topbar .btn-label { display: none; }
+      .topbar #refresh-library-btn { width: 36px; padding: 0; }
+      .topbar-row { gap: 10px; }
+      .app-version { display: none; }
+    }
+    @media (max-width: 460px) {
+      .brand-name { display: none; }
     }
 
     .btn {
@@ -543,16 +556,23 @@
     }
 
     /* Empty State */
-    .more-options { position: relative; display: inline-block; }
-    .more-options > summary { list-style: none; cursor: pointer; }
-    .more-options > summary::-webkit-details-marker { display: none; }
-    .more-options-menu {
-      position: absolute; right: 0; top: calc(100% + 6px); z-index: 50;
-      display: flex; flex-direction: column; gap: 6px; padding: 8px;
-      background: var(--bg-card, #151a24); border: 1px solid var(--border-color, #2a3140);
-      border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); min-width: 220px;
+    .more-wrap { position: relative; }
+    .more-menu {
+      position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
+      display: none; flex-direction: column; gap: 2px; padding: 6px;
+      background: var(--bg-elevated); border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); min-width: 270px;
     }
-    .more-options-menu .btn { justify-content: flex-start; width: 100%; }
+    .more-menu.open { display: flex; }
+    .menu-item {
+      display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 10px;
+      border-radius: 8px; font-size: 0.88rem; font-weight: 600; text-align: left;
+      color: var(--text-primary); background: transparent; cursor: pointer;
+    }
+    .menu-item svg { width: 16px; height: 16px; color: var(--text-secondary); flex: 0 0 auto; }
+    .menu-item:hover, .menu-item:focus-visible, .menu-item.gp-focus, .menu-item.nav-focus { background: rgba(255, 255, 255, 0.09); outline: none; }
+    .menu-item.menu-danger, .menu-item.menu-danger svg { color: #f87171; }
+    .menu-sep { height: 1px; background: var(--border-subtle); margin: 4px 2px; }
     .empty-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; }
     .empty-actions .btn-play-hero { font-size: 1rem; }
     .empty-actions details { font-size: 0.85rem; color: var(--text-secondary); }
@@ -1186,7 +1206,57 @@
     .hidden-input {
       display: none;
     }
-  </style>
+  
+    /* Subtitle timing panel + different subtitle picker (v1.0.5) */
+    .subsync-panel {
+      display: none; position: absolute; right: 16px; top: 78px; z-index: 30;
+      width: min(380px, calc(100% - 32px)); flex-direction: column; gap: 10px; padding: 14px;
+      background: rgba(14, 17, 23, 0.94); border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); backdrop-filter: blur(10px);
+    }
+    .subsync-panel.open { display: flex; }
+    .subsync-head { display: flex; align-items: center; justify-content: space-between; }
+    .subsync-head .btn-icon { width: 32px; height: 32px; padding: 0; font-size: 1.2rem; line-height: 1; }
+    .subsync-readout { display: flex; align-items: baseline; gap: 10px; }
+    .subsync-value { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .subsync-dir { font-size: 0.85rem; color: var(--text-secondary); }
+    .subsync-captions { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted, #8b93a3); text-transform: uppercase; letter-spacing: 0.06em; }
+    .subsync-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .subsync-steps .btn, .subsync-actions .btn { height: 40px; padding: 0 6px; justify-content: center; font-variant-numeric: tabular-nums; }
+    .subsync-hint { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4; }
+    .subsync-actions { display: flex; flex-direction: column; gap: 6px; }
+    .subsync-actions .btn:disabled, .subsync-steps .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .subsync-status { font-size: 0.78rem; color: var(--text-secondary); min-height: 1em; }
+
+    .subpicker-card { max-width: 760px; max-height: calc(100vh - 48px); }
+    .subpicker-movie { font-size: 0.85rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+    .subpicker-status { font-size: 0.85rem; color: var(--text-secondary); min-height: 1.2em; }
+    .subpicker-status.is-error { color: #fca5a5; }
+    .subpicker-status.is-warn { color: #fcd34d; }
+    .subpicker-status.is-ok { color: #86efac; }
+    .subpicker-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 60px; max-height: min(52vh, 460px); padding: 4px; }
+    .subpicker-list.is-busy { opacity: 0.6; pointer-events: none; }
+    .subpicker-foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    .subrow {
+      display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; width: 100%; text-align: left; cursor: pointer;
+      padding: 10px 12px; border-radius: 10px; color: var(--text-primary);
+      border: 1px solid var(--border-subtle); background: rgba(255, 255, 255, 0.025);
+    }
+    .subrow:hover { background: rgba(255, 255, 255, 0.06); }
+    .subrow.is-match { border-color: rgba(74, 222, 128, 0.55); background: rgba(74, 222, 128, 0.07); }
+    .subrow.is-current { border-color: rgba(56, 189, 248, 0.7); }
+    .subrow.is-loading { opacity: 0.6; }
+    .subrow-title { font-weight: 600; font-size: 0.88rem; overflow-wrap: anywhere; grid-column: 1; }
+    .subrow-badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; grid-column: 2; grid-row: 1; }
+    .subrow-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.76rem; color: var(--text-secondary); grid-column: 1 / -1; }
+    .subbadge { font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border-subtle); white-space: nowrap; }
+    .subbadge.b-match { color: #4ade80; border-color: rgba(74, 222, 128, 0.5); }
+    .subbadge.b-current { color: #38bdf8; border-color: rgba(56, 189, 248, 0.6); }
+    .subbadge.b-trusted { color: #c4b5fd; border-color: rgba(196, 181, 253, 0.5); }
+    .subbadge.b-hi { color: #fcd34d; border-color: rgba(252, 211, 77, 0.5); }
+    .subbadge.b-warn { color: #fca5a5; border-color: rgba(252, 165, 165, 0.5); }
+    @media (max-width: 560px) { .subsync-panel { top: auto; bottom: 70px; right: 8px; } }
+</style>
 </head>
 <body>
 
@@ -1244,33 +1314,53 @@
   <!-- ========================================================================
        TOP HEADER BAR
        ======================================================================== -->
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-logo" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4" />
-          <path d="M10 22 9 8" />
-          <path d="m14 22 1-14" />
-          <path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z" />
-        </svg>
+  <header class="topbar" id="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4" /><path d="M10 22 9 8" /><path d="m14 22 1-14" /><path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z" /></svg></div>
+        <span class="brand-name">Popcorn</span>
+        <span class="app-version" data-app-version></span>
       </div>
-      <div>
-        <div class="brand-title">
-          Popcorn
-          <span class="app-version" data-app-version></span>
-          <span class="badge-offline" id="net-badge" role="status" aria-live="polite"></span>
-          <button type="button" id="open-help-btn" class="help-btn" title="How this stick works" aria-label="How this stick works">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"/>
-              <path d="M9.5 9a2.5 2.5 0 1 1 3.2 2.4c-.7.3-1.2.9-1.2 1.6V14"/>
-              <circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/>
-            </svg>
+
+      <div class="search-box">
+        <svg class="lucide" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
+        <input type="search" id="search-input" class="search-input" placeholder="Filter titles..." aria-label="Filter titles" />
+      </div>
+
+      <div class="topbar-cluster">
+        <span class="net-dot" id="net-badge" role="status" aria-live="polite"></span>
+
+        <button type="button" id="reconnect-stick-btn" class="btn btn-secondary" style="display:none;" title="Allow access to the remembered USB stick">
+          <span>Reconnect</span>
+        </button>
+
+        <button type="button" id="refresh-library-btn" class="btn btn-accent" title="Refresh library: scan the USB stick, update posters and catalog.js" aria-label="Refresh library">
+          <svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>
+          <span class="btn-label">Refresh</span>
+        </button>
+
+        <div class="more-wrap" id="more-options">
+          <button type="button" id="more-menu-btn" class="btn btn-secondary btn-icon" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-label="More options" title="More options">
+            <svg class="lucide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
           </button>
+          <div class="more-menu" id="more-menu" role="menu" aria-label="More options">
+          <button type="button" id="menu-choose-stick-btn" class="menu-item" role="menuitem" title="Pick the stick top folder: movies, posters and subtitles in one step"><svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></svg><span>Choose your MovieStick folder</span></button>
+          <button type="button" id="scan-usb-btn" class="menu-item" role="menuitem" title="Select your USB movies/ folder (merges with existing library)"><svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v6" /><path d="M9 13h6" /><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg><span>Add Movies Folder</span></button>
+          <button type="button" id="scan-posters-btn" class="menu-item" role="menuitem" title="Select your USB posters/ folder to pair artwork"><svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg><span>Add Posters Folder</span></button>
+          <button type="button" id="select-files-btn" class="menu-item" role="menuitem" title="Select all MP4, poster, and SRT files directly (Recommended for Android OTG)"><svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M9 15h6" /><path d="M12 18v-6" /></svg><span>Select Files (Android)</span></button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" id="open-settings-btn" class="menu-item" role="menuitem" title="TMDb and subtitle settings"><svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg><span>Settings</span></button>
+          <button type="button" id="open-help-btn" class="menu-item" role="menuitem" title="How this stick works"><svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></svg><span>Help and controller map</span></button>
+          <button type="button" id="open-schema-btn" class="menu-item" role="menuitem"><svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 16 4-4-4-4" /><path d="m6 8-4 4 4 4" /><path d="m14.5 4-5 16" /></svg><span>catalog.js Format</span></button>
+          <button type="button" id="install-app-btn" class="menu-item" role="menuitem" style="display: none;" title="Install Popcorn as an app"><svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg><span>Install app</span></button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" id="clear-library-btn" class="menu-item menu-danger" role="menuitem" title="Clear indexed USB movies and posters"><svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg><span>Clear Library</span></button>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Clean Local-Only Filter Tabs (No Trending / No Torrent Tabs) -->
+    <!-- Library filters on their own row -->
     <nav class="filter-tabs" aria-label="Library Filters">
       <button type="button" class="tab-btn" data-filter="all">
         All <span class="tab-count" id="count-all">0</span>
@@ -1282,74 +1372,6 @@
         Resume <span class="tab-count" id="count-resume">0</span>
       </button>
     </nav>
-
-    <div class="topbar-actions">
-      <div class="search-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input type="search" id="search-input" class="search-input" placeholder="Filter titles..." aria-label="Filter titles" />
-      </div>
-
-      <button type="button" id="refresh-library-btn" class="btn btn-accent" title="Scan the USB stick, update posters and catalog.js">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
-        </svg>
-        <span>Refresh library</span>
-      </button>
-
-      <details class="more-options" id="more-options">
-        <summary class="btn btn-secondary">More options</summary>
-        <div class="more-options-menu">
-      <button type="button" id="scan-usb-btn" class="btn btn-accent" title="Select your USB movies/ folder (merges with existing library)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-        </svg>
-        <span>Add Movies Folder</span>
-      </button>
-
-      <button type="button" id="scan-posters-btn" class="btn btn-secondary" title="Select your USB posters/ folder to pair artwork">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>
-        </svg>
-        <span>Add Posters Folder</span>
-      </button>
-
-      <button type="button" id="select-files-btn" class="btn btn-secondary" title="Select all MP4, poster, and SRT files directly (Recommended for Android OTG)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
-        </svg>
-        <span>Select Files (Android)</span>
-      </button>
-          <button type="button" id="install-app-btn" class="btn btn-secondary" style="display: none;" title="Install Popcorn as an app">
-            <span>Install app</span>
-          </button>
-
-        </div>
-      </details>
-
-      <button type="button" id="reconnect-stick-btn" class="btn btn-secondary" style="display:none;" title="Allow access to the remembered USB stick">
-        <span>Reconnect stick</span>
-      </button>
-
-      <button type="button" id="open-settings-btn" class="btn btn-secondary" title="TMDb and subtitle settings">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
-        </svg>
-        <span>Settings</span>
-      </button>
-
-      <button type="button" id="clear-library-btn" class="btn btn-secondary" title="Clear indexed USB movies and posters">
-        <span>Clear Library</span>
-      </button>
-
-      <button type="button" id="open-schema-btn" class="btn btn-secondary" title="catalog.js format">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
-        </svg>
-        <span>catalog.js Format</span>
-      </button>
-    </div>
 
     <!-- Fallback hidden directory inputs for browsers without showDirectoryPicker -->
     <input type="file" id="fallback-dir-input" class="hidden-input" webkitdirectory directory multiple />
@@ -1446,6 +1468,11 @@
             </button>
           </span>
 
+          <button type="button" id="detail-subtitle-btn" class="btn-detail-secondary" title="Search OpenSubtitles for a different English subtitle">
+            <svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path d="M7 15h4m4 0h2M7 11h2m4 0h4" /></svg>
+            <span>Different subtitle</span>
+          </button>
+
           <button type="button" id="detail-restart-btn" class="btn-detail-secondary" style="display: none;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
@@ -1480,6 +1507,7 @@
       </div>
 
       <div class="player-controls-right">
+        <button type="button" id="player-sub-btn" class="btn btn-secondary" title="Subtitle timing and different subtitle (S)" aria-label="Subtitle timing"><svg class="lucide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /><path d="M7 15h4m4 0h2M7 11h2m4 0h4" /></svg> Timing</button>
         <button type="button" id="player-cc-btn" class="btn btn-secondary">
           CC: On
         </button>
@@ -1492,6 +1520,29 @@
     <div class="video-stage">
       <video id="video-element" controls playsinline preload="metadata"></video>
       <div class="player-osd" id="player-osd" aria-live="polite"></div>
+    </div>
+
+    <!-- Subtitle timing panel: docked, does not dim the video -->
+    <div class="subsync-panel" id="subsync-panel" role="group" aria-label="Subtitle timing">
+      <div class="subsync-head">
+        <strong>Subtitle timing</strong>
+        <button type="button" id="subsync-close" class="btn btn-secondary btn-icon" aria-label="Close timing panel">&times;</button>
+      </div>
+      <div class="subsync-readout"><span class="subsync-value" id="subsync-value">0.00 s</span><span class="subsync-dir" id="subsync-dir">in sync</span></div>
+      <div class="subsync-captions"><span>&#9664; Earlier</span><span>Later &#9654;</span></div>
+      <div class="subsync-steps">
+        <button type="button" class="btn btn-secondary" data-step="-1" id="subsync-earlier-large">&minus;1 s</button>
+        <button type="button" class="btn btn-secondary" data-step="-0.25" id="subsync-earlier-small">&minus;0.25</button>
+        <button type="button" class="btn btn-secondary" id="subsync-reset">Reset</button>
+        <button type="button" class="btn btn-accent" data-step="0.25" id="subsync-later-small">+0.25</button>
+        <button type="button" class="btn btn-accent" data-step="1" id="subsync-later-large">+1 s</button>
+      </div>
+      <p class="subsync-hint">Words show up before the voice? Press <strong>Later</strong>. After the voice? Press <strong>Earlier</strong>. Saved for this movie.</p>
+      <div class="subsync-actions">
+        <button type="button" class="btn btn-secondary" id="subsync-apply" title="Rewrite the .srt on the stick with this timing baked in">Save timing into the .srt</button>
+        <button type="button" class="btn btn-secondary" id="subsync-pick">Different subtitle&hellip;</button>
+      </div>
+      <p class="subsync-status" id="subsync-status" role="status"></p>
     </div>
   </div>
 
@@ -1513,6 +1564,8 @@
           <li><strong>All</strong> is the whole queue. <strong>Unwatched</strong> hides a movie you marked watched. <strong>Resume</strong> shows one you paused after the opening.</li>
           <li>Click a poster, or move with the arrow keys and press <kbd>Enter</kbd>. <kbd>Enter</kbd> again plays. <kbd>Esc</kbd> leaves the player, then the details, then this guide.</li>
           <li>Subtitles start on when a track exists. Press <kbd>C</kbd>, or the CC button, to turn them off.</li>
+          <li>Subtitles out of sync? <kbd>G</kbd> shows them earlier and <kbd>H</kbd> later, 0.25 s a press (<kbd>[</kbd> and <kbd>]</kbd> work too). Hold <kbd>Shift</kbd> for 1 s steps and press <kbd>R</kbd> to reset. The timing is remembered per movie. <kbd>S</kbd> opens the timing panel, where <strong>Save timing into the .srt</strong> rewrites the file on the stick (the old one is kept as <code>.srt.bak</code>).</li>
+          <li>Wrong subtitle? Press <kbd>D</kbd> in the player, or use <strong>Different subtitle</strong> on the details page, to pick another English one from OpenSubtitles. It needs your OpenSubtitles key and the network.</li>
           <li><kbd>Left</kbd> and <kbd>Right</kbd> skip 10 seconds. <kbd>F</kbd> toggles fullscreen. <kbd>Space</kbd> pauses.</li>
           <li>The player plays MP4. An MKV file on the stick opens in VLC.</li>
         </ul>
@@ -1616,14 +1669,20 @@
 <text class="cmap-label cmap-library" x="700" y="376" text-anchor="start">A: open details / press focused item</text>
 <polyline class="cmap-leader cmap-player" points="268,113 318,150" fill="none"/>
 <text class="cmap-label cmap-player" x="262" y="118" text-anchor="end">LT: seek back 30 s</text>
+<polyline class="cmap-leader cmap-player" points="268,171 314,180" fill="none"/>
+<text class="cmap-label cmap-player" x="262" y="176" text-anchor="end">LB: subtitles earlier 0.25 s</text>
 <polyline class="cmap-leader cmap-player" points="268,231 334,236" fill="none"/>
 <text class="cmap-label cmap-player" x="262" y="236" text-anchor="end">Left stick: not used</text>
+<polyline class="cmap-leader cmap-player" points="268,257 330,240 433,216" fill="none"/>
+<text class="cmap-label cmap-player" x="262" y="262" text-anchor="end">View: subtitle timing panel</text>
 <polyline class="cmap-leader cmap-player" points="268,307 412,286" fill="none"/>
 <text class="cmap-label cmap-player" x="262" y="312" text-anchor="end">D-pad left / right: seek -10 / +10 s</text>
 <polyline class="cmap-leader cmap-player" points="268,343 400,300" fill="none"/>
 <text class="cmap-label cmap-player" x="262" y="348" text-anchor="end">D-pad up / down: volume +5% / -5%</text>
 <polyline class="cmap-leader cmap-player" points="694,113 642,150" fill="none"/>
 <text class="cmap-label cmap-player" x="700" y="118" text-anchor="start">RT: seek forward 30 s</text>
+<polyline class="cmap-leader cmap-player" points="694,171 646,180" fill="none"/>
+<text class="cmap-label cmap-player" x="700" y="176" text-anchor="start">RB: subtitles later 0.25 s</text>
 <polyline class="cmap-leader cmap-player" points="694,217 612,206" fill="none"/>
 <text class="cmap-label cmap-player" x="700" y="222" text-anchor="start">Y: toggle captions</text>
 <polyline class="cmap-leader cmap-player" points="694,257 527,216" fill="none"/>
@@ -1636,6 +1695,8 @@
 <text class="cmap-label cmap-player" x="700" y="376" text-anchor="start">A: play / pause</text>
 <polyline class="cmap-leader cmap-player" points="694,435 600,400 548,326" fill="none"/>
 <text class="cmap-label cmap-player" x="700" y="440" text-anchor="start">Right stick up / down: volume</text>
+<polyline class="cmap-leader cmap-player" points="694,403 604,380 556,322" fill="none"/>
+<text class="cmap-label cmap-player" x="700" y="408" text-anchor="start">R stick left/right: sync 1 s; press: reset</text>
 </svg>
 <svg class="cmap-svg cmap-mobile" viewBox="0 0 440 760" role="img" aria-label="Controller map" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
 <g transform="translate(-252 -118)">
@@ -1736,6 +1797,16 @@
 <text class="cmap-mlabel cmap-player" x="248" y="566">Right stick up/down:</text>
 <circle class="cmap-player" cx="237" cy="595" r="4" fill="#94a3b8"/>
 <text class="cmap-mlabel cmap-player" x="248" y="600">volume +5% / -5%</text>
+<circle class="cmap-player" cx="19" cy="561" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="30" y="566">LB: subtitles earlier</text>
+<circle class="cmap-player" cx="19" cy="595" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="30" y="600">View: timing panel</text>
+<circle class="cmap-player" cx="237" cy="629" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="248" y="634">RB: subtitles later</text>
+<circle class="cmap-player" cx="237" cy="663" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="248" y="668">Right stick left/right:</text>
+<circle class="cmap-player" cx="237" cy="697" r="4" fill="#94a3b8"/>
+<text class="cmap-mlabel cmap-player" x="248" y="702">sync -/+1 s; press: reset</text>
 </svg>
         </div>
         <p class="cmap-note">On the details page, <strong>A</strong> plays or resumes, <strong>B</strong> goes back, <strong>X</strong> toggles Watched, and <strong>Y</strong> plays the trailer when there is one. While a trailer plays, <strong>B</strong> closes it. In any dialog, <strong>A</strong>, <strong>B</strong> or <strong>Start</strong> closes it. When a controller is connected, pressed controls light up on this drawing.</p>
@@ -1754,6 +1825,26 @@
       </div>
       <div class="trailer-frame-wrap">
         <iframe id="trailer-frame" src="about:blank" title="Movie trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       DIFFERENT SUBTITLE PICKER (OpenSubtitles)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="subpicker-modal" role="dialog" aria-modal="true" aria-labelledby="subpicker-title">
+    <div class="modal-card subpicker-card">
+      <div class="modal-header">
+        <h2 id="subpicker-title" style="font-size: 1.1rem; font-weight: 700;">Different subtitle</h2>
+        <button type="button" id="subpicker-close" class="btn btn-secondary" style="padding: 6px 10px;">Close</button>
+      </div>
+      <p class="subpicker-movie" id="subpicker-movie"></p>
+      <p class="subpicker-status" id="subpicker-status" role="status"></p>
+      <div class="subpicker-list" id="subpicker-list" role="listbox" aria-label="English subtitles"></div>
+      <div class="subpicker-foot">
+        <button type="button" id="subpicker-retry" class="btn btn-secondary">Search again</button>
+        <button type="button" id="subpicker-settings" class="btn btn-secondary" style="display: none;">Open Settings</button>
+        <button type="button" id="subpicker-save-stick" class="btn btn-accent" style="display: none;">Save to stick</button>
       </div>
     </div>
   </div>
@@ -3118,7 +3209,7 @@ window.MOVIE_CATALOG = [
         return true;
       }
 
-      const APP_VERSION = '1.0.4';
+      const APP_VERSION = '1.0.5';
       let stickKeysReloadPending = false;
       window.APP_VERSION = APP_VERSION;
 
@@ -3131,8 +3222,8 @@ window.MOVIE_CATALOG = [
         const online = navigator.onLine !== false;
         el.classList.toggle('is-online', online);
         el.classList.toggle('is-offline', !online);
-        el.innerHTML = (online ? NET_ICON_ONLINE : NET_ICON_OFFLINE) + '<span>' + (online ? 'Online' : 'Offline') + '</span>';
-        el.title = online ? 'Internet connection available' : 'No internet connection';
+        el.innerHTML = (online ? NET_ICON_ONLINE : NET_ICON_OFFLINE) + '<span class="sr-only">' + (online ? 'Online' : 'Offline') + '</span>';
+        el.title = online ? 'Online: internet connection available' : 'Offline: no internet connection';
       }
       window.addEventListener('online', updateNetBadge);
       window.addEventListener('offline', updateNetBadge);
@@ -3261,10 +3352,14 @@ window.MOVIE_CATALOG = [
         // Subtitles: embedded text from old catalogs, picker File objects, the remembered stick
         // handle, or fetch() when served over http(s). file:// cannot read sibling files directly.
         let hasActiveSub = false;
+        let subRawText = '';
+        let subRawName = '';
         try {
           const loaded = await loadSubtitleText(movie);
           let rawText = loaded.text || '';
           let subName = (loaded.name || movie.subtitleName || movie.subtitleUrl || '').toLowerCase();
+          subRawText = rawText;
+          subRawName = loaded.name || movie.subtitleName || '';
           if (loaded.blocked && (movie.subtitleUrl || movie.subtitleName)) {
             showToast('Subtitles unavailable when opened as file://, use the folder picker');
           }
@@ -3292,9 +3387,12 @@ window.MOVIE_CATALOG = [
           track.default = true;
           els.videoEl.appendChild(track);
           els.playerCcBtn.textContent = 'CC: On';
+          subSync.begin(movie, subRawText, subRawName, track);
         } else {
           els.playerCcBtn.textContent = 'CC: None';
+          subSync.begin(movie, '', '', null);
         }
+        subPanel.close();
 
         els.playerMovieTitle.textContent = movie.title;
         els.videoEl.src = videoSrc;
@@ -3314,6 +3412,8 @@ window.MOVIE_CATALOG = [
           if (els.videoEl.textTracks && els.videoEl.textTracks[0]) {
             els.videoEl.textTracks[0].mode = 'showing';
           }
+          subSync.onCues();
+          if (subSync.offset) gpOsd(subSync.osdText());
           els.videoEl.play().catch(() => {});
         };
 
@@ -3321,6 +3421,8 @@ window.MOVIE_CATALOG = [
       }
 
       function closePlayer() {
+        subPanel.close();
+        subPicker.close();
         saveCurrentVideoTimestamp();
         els.videoEl.pause();
         els.videoEl.removeAttribute('src');
@@ -3512,6 +3614,8 @@ window.MOVIE_CATALOG = [
           e.preventDefault();
           focusCardAtIndex(state.focusedIndex - cols);
         } else if (e.key === 'Enter') {
+          // Enter on a top bar control activates that control; it must not also open a movie.
+          if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.topbar')) return;
           const movie = state.filteredMovies[state.focusedIndex];
           if (movie) {
             e.preventDefault();
@@ -3556,10 +3660,43 @@ window.MOVIE_CATALOG = [
           else openUsbDirectoryPicker('movies');
         });
       });
-      document.addEventListener('click', (e) => {
-        const more = document.getElementById('more-options');
-        if (more && more.open && !more.contains(e.target)) more.open = false;
-      });
+      // ---- More menu (Settings, Help, folder picks, Install app, Clear library) ----
+      const moreMenu = {
+        btn: document.getElementById('more-menu-btn'),
+        menu: document.getElementById('more-menu'),
+        isOpen() { return Boolean(this.menu && this.menu.classList.contains('open')); },
+        items() { return Array.from(this.menu.querySelectorAll('.menu-item')).filter((el) => !el.disabled && el.offsetParent !== null); },
+        open() {
+          if (this.isOpen()) return;
+          this.menu.classList.add('open');
+          this.btn.setAttribute('aria-expanded', 'true');
+          const first = this.items()[0];
+          if (first) { try { first.focus({ preventScroll: true }); } catch (e) { /* ignore */ } if (GP.focusEl) gpSetFocus(first); }
+        },
+        close(returnFocus) {
+          if (!this.isOpen()) return;
+          this.menu.classList.remove('open');
+          this.btn.setAttribute('aria-expanded', 'false');
+          if (returnFocus) { try { this.btn.focus({ preventScroll: true }); } catch (e) { /* ignore */ } if (GP.focusEl) gpSetFocus(this.btn); }
+        }
+      };
+      moreMenu.btn.addEventListener('click', (e) => { e.stopPropagation(); moreMenu.isOpen() ? moreMenu.close(true) : moreMenu.open(); });
+      moreMenu.menu.addEventListener('click', (e) => { if (e.target.closest('.menu-item')) moreMenu.close(false); });
+      document.addEventListener('click', (e) => { if (moreMenu.isOpen() && !e.target.closest('#more-options')) moreMenu.close(false); });
+      document.addEventListener('keydown', (e) => {
+        if (!moreMenu.isOpen()) return;
+        const items = moreMenu.items();
+        const i = items.indexOf(document.activeElement);
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); moreMenu.close(true); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); items[(i + 1) % items.length].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); items[(i - 1 + items.length) % items.length].focus(); }
+        else if (e.key === 'Home') { e.preventDefault(); e.stopPropagation(); items[0].focus(); }
+        else if (e.key === 'End') { e.preventDefault(); e.stopPropagation(); items[items.length - 1].focus(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); }
+        else if (e.key === 'Tab') { moreMenu.close(false); }
+      }, true);
+      const menuChooseBtn = document.getElementById('menu-choose-stick-btn');
+      if (menuChooseBtn) menuChooseBtn.addEventListener('click', () => chooseStickOrScan());
 
       // One step: full refresh of the stick root. Without showDirectoryPicker, the folder input on the root covers Movies/ and posters/.
       async function chooseStickOrScan() {
@@ -4045,6 +4182,734 @@ window.MOVIE_CATALOG = [
         // 5. file:// without a stick handle: Chrome blocks reading sibling files.
         return { text: '', name: '', blocked: true };
       }
+
+
+      // ======================================================================
+      // SUBTITLE SYNC NUDGE + DIFFERENT SUBTITLE PICKER (v1.0.5)
+      // ======================================================================
+      const SUB_OFFSETS_KEY = 'popcorn.subOffsets.v1';
+      const SUB_PICKS_KEY = 'popcorn.subPicks.v1';
+      const SUB_STEP_SMALL = 0.25;
+      const SUB_STEP_LARGE = 1;
+      const SUB_MAX_OFFSET = 300;
+
+      function subJsonGet(key) {
+        try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; }
+      }
+
+      function subJsonSet(key, obj) {
+        try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) { /* storage full or blocked */ }
+      }
+
+      function subFmtOffset(sec) {
+        const v = Math.round(sec * 100) / 100;
+        return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2) + ' s';
+      }
+
+      function subDirWord(sec) {
+        return sec > 0 ? 'later' : sec < 0 ? 'earlier' : 'in sync';
+      }
+
+      // Shift every timestamp on a "-->" line by offset seconds (SRT or WebVTT text).
+      function shiftSubtitleText(text, offset) {
+        if (!offset) return text;
+        const re = /(?:(\d{1,2}):)?(\d{2}):(\d{2})([.,])(\d{3})/g;
+        const crlf = /\r\n/.test(text);
+        const out = text.split(/\r?\n/).map((line) => {
+          if (line.indexOf('-->') === -1) return line;
+          return line.replace(re, (m, h, mi, se, sep, ms) => {
+            let t = Number(h || 0) * 3600 + Number(mi) * 60 + Number(se) + Number(ms) / 1000 + offset;
+            if (t < 0) t = 0;
+            const total = Math.round(t * 1000);
+            const H = Math.floor(total / 3600000);
+            const M = Math.floor(total / 60000) % 60;
+            const S = Math.floor(total / 1000) % 60;
+            const MS = total % 1000;
+            const hs = h !== undefined || H > 0 ? String(H).padStart(2, '0') + ':' : '';
+            return hs + String(M).padStart(2, '0') + ':' + String(S).padStart(2, '0') + sep + String(MS).padStart(3, '0');
+          });
+        });
+        return out.join(crlf ? '\r\n' : '\n');
+      }
+
+      function subNotify(msg) {
+        showToast(msg);
+        if (els.playerOverlay.classList.contains('open')) gpOsd(msg);
+      }
+
+      // ---- live timing of the active track ----
+      const subSync = {
+        movie: null,
+        text: '',
+        name: '',
+        trackEl: null,
+        cues: null,
+        base: null,
+        offset: 0,
+        pollTimer: 0,
+
+        begin(movie, rawText, name, trackEl) {
+          this.movie = movie;
+          this.text = rawText || '';
+          this.name = name || '';
+          this.trackEl = trackEl || null;
+          this.cues = null;
+          this.base = null;
+          this.offset = Number(subJsonGet(SUB_OFFSETS_KEY)[movie.id]) || 0;
+          clearTimeout(this.pollTimer);
+          if (trackEl) {
+            trackEl.addEventListener('load', () => this.onCues());
+            let tries = 0;
+            const poll = () => {
+              if (this.trackEl !== trackEl || this.base) return;
+              this.onCues();
+              if (!this.base && tries++ < 40) this.pollTimer = setTimeout(poll, 250);
+            };
+            this.pollTimer = setTimeout(poll, 250);
+          }
+          subPanel.refresh();
+        },
+
+        textTrack() {
+          return this.trackEl && this.trackEl.track ? this.trackEl.track : null;
+        },
+
+        hasTrack() {
+          return Boolean(this.trackEl && this.trackEl.isConnected);
+        },
+
+        // Remember the file's own cue times once, then shift from those originals so steps never drift.
+        onCues() {
+          if (this.base) return true;
+          const tr = this.textTrack();
+          if (!tr || !tr.cues || !tr.cues.length) return false;
+          this.cues = Array.from(tr.cues);
+          this.base = this.cues.map((c) => [c.startTime, c.endTime]);
+          if (this.offset) this.applyToCues();
+          return true;
+        },
+
+        applyToCues() {
+          if (!this.base || !this.cues) return false;
+          const off = this.offset;
+          for (let i = 0; i < this.cues.length; i++) {
+            const c = this.cues[i];
+            const s = Math.max(0, this.base[i][0] + off);
+            const e = Math.max(s, this.base[i][1] + off);
+            if (off >= 0) { c.endTime = e; c.startTime = s; } else { c.startTime = s; c.endTime = e; }
+          }
+          // A paused video does not refresh the visible cue by itself; a no-op seek does.
+          if (els.videoEl.paused && els.videoEl.readyState > 0) {
+            try { els.videoEl.currentTime = els.videoEl.currentTime; } catch (e) { /* ignore */ }
+          }
+          return true;
+        },
+
+        osdText() {
+          return this.offset === 0 ? 'Subtitles in sync (0.00 s)' : 'Subtitles ' + subFmtOffset(this.offset) + ' (' + subDirWord(this.offset) + ')';
+        },
+
+        setOffset(value, quiet) {
+          if (!this.hasTrack()) {
+            subNotify('No subtitles to adjust. Press D to pick a different subtitle.');
+            return false;
+          }
+          const next = Math.max(-SUB_MAX_OFFSET, Math.min(SUB_MAX_OFFSET, Math.round(value * 100) / 100));
+          this.offset = next;
+          this.onCues();
+          this.applyToCues();
+          const map = subJsonGet(SUB_OFFSETS_KEY);
+          if (next === 0) delete map[this.movie.id]; else map[this.movie.id] = next;
+          subJsonSet(SUB_OFFSETS_KEY, map);
+          subPanel.refresh();
+          if (!quiet) gpOsd(this.osdText());
+          return true;
+        },
+
+        nudge(delta) {
+          if (!this.movie) return false;
+          return this.setOffset(this.offset + delta);
+        },
+
+        reset() {
+          if (!this.movie) return false;
+          return this.setOffset(0);
+        },
+
+        // Put a new subtitle text on the video without touching playback.
+        replaceTrack(vttText, rawText, name) {
+          const video = els.videoEl;
+          const wasShowing = !this.textTrack() || this.textTrack().mode !== 'hidden';
+          video.querySelectorAll('track').forEach((t) => t.remove());
+          if (state.playerSubTrackUrl) { URL.revokeObjectURL(state.playerSubTrackUrl); state.playerSubTrackUrl = null; }
+          state.playerSubTrackUrl = URL.createObjectURL(new Blob([vttText], { type: 'text/vtt' }));
+          const track = document.createElement('track');
+          track.kind = 'subtitles';
+          track.label = 'Subtitles';
+          track.srclang = 'en';
+          track.src = state.playerSubTrackUrl;
+          track.default = true;
+          video.appendChild(track);
+          if (track.track) track.track.mode = wasShowing ? 'showing' : 'hidden';
+          els.playerCcBtn.textContent = wasShowing ? 'CC: On' : 'CC: Off';
+          this.begin(this.movie || state.selectedMovie, rawText, name, track);
+        },
+
+        // Bake the current offset into the .srt on the stick.
+        async applyToFile() {
+          const movie = this.movie;
+          if (!movie || !this.text) { subPanel.status('No subtitle text to rewrite for this movie.'); return; }
+          if (!this.offset) { subPanel.status('Nothing to save: timing is already 0.00 s.'); return; }
+          const shifted = shiftSubtitleText(this.text, this.offset);
+          subPanel.status('Saving to the stick…');
+          const saved = await subWriteToStick(movie, shifted, true);
+          if (!saved.ok) { subPanel.status(subWriteFailText(saved)); subNotify(subWriteFailText(saved)); return; }
+          const old = this.offset;
+          const map = subJsonGet(SUB_OFFSETS_KEY);
+          delete map[movie.id];
+          subJsonSet(SUB_OFFSETS_KEY, map);
+          movie.subtitleText = shifted;
+          const vtt = /\.vtt$/i.test(saved.name) || shifted.trim().startsWith('WEBVTT') ? shifted : srtToWebVtt(shifted);
+          this.replaceTrack(vtt, shifted, saved.name);
+          subPanel.status('Saved ' + subFmtOffset(old) + ' into ' + saved.name + (saved.backup ? ' (old file kept as ' + saved.backup + ').' : '.'));
+          subNotify('Timing saved into ' + saved.name);
+        }
+      };
+
+      // ---- docked timing panel inside the player ----
+      const subPanel = {
+        el() { return document.getElementById('subsync-panel'); },
+        isOpen() { const el = this.el(); return Boolean(el && el.classList.contains('open')); },
+        open() {
+          if (!els.playerOverlay.classList.contains('open')) return;
+          const el = this.el();
+          el.classList.add('open');
+          this.refresh();
+          showPlayerControlsTemporarily();
+          navEnter(el, document.getElementById('subsync-later-small'));
+        },
+        close() {
+          if (!this.isOpen()) return;
+          this.el().classList.remove('open');
+          document.querySelectorAll('.nav-focus').forEach((n) => n.classList.remove('nav-focus'));
+          try { els.videoEl.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        },
+        toggle() { this.isOpen() ? this.close() : this.open(); },
+        status(text) {
+          const s = document.getElementById('subsync-status');
+          if (s) s.textContent = text || '';
+        },
+        refresh() {
+          const val = document.getElementById('subsync-value');
+          if (!val) return;
+          val.textContent = subFmtOffset(subSync.offset);
+          document.getElementById('subsync-dir').textContent = subSync.hasTrack() ? subDirWord(subSync.offset) : 'no subtitles loaded';
+          const apply = document.getElementById('subsync-apply');
+          apply.disabled = !subSync.hasTrack() || !subSync.text || subSync.offset === 0;
+          const ctrl = document.querySelectorAll('#subsync-panel [data-step], #subsync-reset');
+          ctrl.forEach((b) => { b.disabled = !subSync.hasTrack(); });
+        }
+      };
+
+      // ---- stick writing ----
+      function subWriteFailText(r) {
+        if (r.reason === 'no-stick') return 'The stick folder is not connected. Choose the stick folder to save.';
+        if (r.reason === 'no-write') return 'The browser did not allow writing to the stick. Click once more to allow it, or choose the stick folder.';
+        if (r.reason === 'no-path') return 'Could not work out where this movie lives on the stick. Press Refresh library, then try again.';
+        return 'Could not save to the stick' + (r.message ? ': ' + r.message : '.');
+      }
+
+      function subRelParts(url) {
+        if (!url || /^(blob:|data:|https?:)/i.test(url)) return null;
+        const parts = safeDecode(String(url).split(/[?#]/)[0]).replace(/^\.\//, '').split('/').filter((p) => p && p !== '.');
+        return parts.length && !parts.includes('..') ? parts : null;
+      }
+
+      async function subResolveTarget(movie) {
+        let subRel = subRelParts(movie.subtitleUrl);
+        let vidRel = subRelParts(movie.videoUrl);
+        try { if (!subRel && movie.subtitleFileHandle) subRel = await stick.handle.resolve(movie.subtitleFileHandle); } catch (e) { /* ignore */ }
+        try { if (!vidRel && movie.videoFileHandle) vidRel = await stick.handle.resolve(movie.videoFileHandle); } catch (e) { /* ignore */ }
+        const vidStem = vidRel ? vidRel[vidRel.length - 1].replace(/\.[^.]+$/, '') : '';
+        let dirParts;
+        let name;
+        if (subRel && /\.(srt|vtt)$/i.test(subRel[subRel.length - 1])) {
+          dirParts = subRel.slice(0, -1);
+          name = subRel[subRel.length - 1];
+        } else if (vidRel) {
+          dirParts = vidRel.slice(0, -1);
+          name = vidStem + '.en.srt';
+        } else {
+          return null;
+        }
+        let dir = stick.handle;
+        for (const part of dirParts) dir = await dir.getDirectoryHandle(part);
+        let existing = null;
+        try { existing = await dir.getFileHandle(name); } catch (e) { existing = null; }
+        return { dir, dirParts, name, existing };
+      }
+
+      async function subFreeName(dir, base) {
+        let candidate = base;
+        let n = 1;
+        for (;;) {
+          try { await dir.getFileHandle(candidate); } catch (e) { return candidate; }
+          n += 1;
+          candidate = base + '.' + n;
+        }
+      }
+
+      // Point catalog.js at the subtitle file when it did not list that exact one.
+      async function subPatchCatalog(movie, dirParts, name) {
+        try {
+          const fh = await stick.handle.getFileHandle('catalog.js');
+          const txt = await (await fh.getFile()).text();
+          const m = txt.match(/^([\s\S]*?window\.MOVIE_CATALOG\s*=\s*)(\[[\s\S]*\])(\s*;?\s*)$/);
+          if (!m) return false;
+          const arr = JSON.parse(m[2]);
+          const rec = arr.find((r) => r && ((movie.id && r.id === movie.id) || (movie.videoUrl && r.videoUrl === movie.videoUrl)));
+          if (!rec) return false;
+          const url = dirParts.concat([name]).map((p) => encodeURIComponent(p)).join('/');
+          if (rec.subtitleUrl === url && rec.subtitleName === name) return true;
+          rec.subtitleUrl = url;
+          rec.subtitleName = name;
+          const payload = JSON.stringify(arr, null, 2).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+          await libWriteFile(stick.handle, 'catalog.js', m[1] + payload + m[3]);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // Replace (or create) the movie's subtitle file on the stick, keeping the old one as <name>.bak.
+      async function subWriteToStick(movie, srtText, alreadyAsked) {
+        if (!stick.handle) return { ok: false, reason: 'no-stick' };
+        if (!stick.writable) {
+          let granted = false;
+          try { granted = await requestStickPermission(stick.handle, true); } catch (e) { granted = false; }
+          if (!granted) return { ok: false, reason: 'no-write' };
+          stick.readable = true;
+          stick.writable = true;
+          updateReconnectButton();
+        }
+        try {
+          const target = await subResolveTarget(movie);
+          if (!target) return { ok: false, reason: 'no-path' };
+          let backup = '';
+          if (target.existing) {
+            const old = await target.existing.getFile();
+            backup = await subFreeName(target.dir, target.name + '.bak');
+            await libWriteFile(target.dir, backup, await old.arrayBuffer());
+          }
+          const body = /\.vtt$/i.test(target.name) && !srtText.trim().startsWith('WEBVTT') ? srtToWebVtt(srtText) : srtText;
+          const fh = await libWriteFile(target.dir, target.name, body);
+          movie.subtitleFileHandle = fh;
+          movie.subtitleFile = null;
+          movie.subtitleName = target.name;
+          movie.subtitleUrl = target.dirParts.concat([target.name]).map((p) => encodeURIComponent(p)).join('/');
+          const catalogOk = await subPatchCatalog(movie, target.dirParts, target.name);
+          return { ok: true, name: target.name, backup, catalogOk };
+        } catch (e) {
+          if (e && e.name === 'NotFoundError') return { ok: false, reason: 'no-path' };
+          return { ok: false, reason: 'error', message: e && e.message ? e.message : String(e) };
+        }
+      }
+
+      // ---- OpenSubtitles candidates ----
+      async function osFetch(url, init) {
+        try {
+          return await fetch(url, init);
+        } catch (e) {
+          throw new Error(navigator.onLine === false
+            ? 'You are offline. Connect to the internet to look up subtitles.'
+            : 'Could not reach OpenSubtitles (network problem or the browser blocked the request).');
+        }
+      }
+
+      function osHttpError(res, data, what) {
+        const remaining = data && data.remaining !== undefined ? ' (' + data.remaining + ' downloads left)' : '';
+        if (res.status === 401) return 'OpenSubtitles rejected the API key or login (401). Check Settings.';
+        if (res.status === 403) return 'OpenSubtitles refused the request (403). Check the API key in Settings.';
+        if (res.status === 406) return 'OpenSubtitles download limit reached for today (406)' + remaining + '. Try again tomorrow or add a username and password in Settings.';
+        if (res.status === 429) return 'OpenSubtitles rate limit reached (429). Wait a minute and try again.';
+        if (res.status >= 500) return 'OpenSubtitles is having trouble (HTTP ' + res.status + '). Try again later.';
+        return what + ' failed (HTTP ' + res.status + ')' + (data && data.message ? ': ' + data.message : '');
+      }
+
+      const SUB_STOP = new Set(['srt', 'sub', 'subs', 'subtitle', 'subtitles', 'en', 'eng', 'english', 'mp4', 'mkv', 'avi', 'm4v', 'webm', 'mov', 'the', 'a', 'an', 'and', 'of']);
+      function subTokens(s) {
+        return String(s || '').toLowerCase().replace(/\.(srt|vtt|mp4|mkv|avi|m4v|webm|mov)$/, '').split(/[^a-z0-9]+/).filter((t) => t && !SUB_STOP.has(t));
+      }
+
+      function subVideoName(movie) {
+        if (movie.videoFile && movie.videoFile.name) return movie.videoFile.name;
+        const rel = subRelParts(movie.videoUrl) || subRelParts(movie.id);
+        return rel ? rel[rel.length - 1] : '';
+      }
+
+      function subNameMatch(movie, release) {
+        const titleWords = new Set(subTokens(movie.title).concat(movie.year ? [String(movie.year)] : []));
+        const vid = subTokens(subVideoName(movie)).filter((t) => !titleWords.has(t));
+        if (vid.length < 2) return false;
+        const rel = new Set(subTokens(release));
+        const overlap = vid.filter((t) => rel.has(t)).length / vid.length;
+        const group = vid[vid.length - 1];
+        return overlap >= 0.7 || (rel.has(group) && overlap >= 0.5);
+      }
+
+      function subNormName(s) {
+        return String(s || '').toLowerCase().replace(/\.(srt|vtt)$/, '').replace(/[^a-z0-9]+/g, '');
+      }
+
+      async function osSearchCandidates(movie, settings) {
+        const params = { languages: 'en', order_by: 'download_count', order_direction: 'desc', type: 'movie' };
+        if (movie.tmdb_id) {
+          params.tmdb_id = String(movie.tmdb_id);
+        } else {
+          params.query = movie.title;
+          if (movie.year) params.year = String(movie.year);
+        }
+        try {
+          const file = movie.videoFile || (await resolveVideoFile(movie));
+          const hash = file ? await osMovieHash(file) : '';
+          if (hash) params.moviehash = hash;
+        } catch (e) { /* the hash only improves ranking */ }
+        const qs = Object.keys(params).sort().map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&');
+        const res = await osFetch(OS_BASE + '/subtitles?' + qs, { headers: osHeaders(settings.osKey, false) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(osHttpError(res, data, 'Search'));
+        const picks = subJsonGet(SUB_PICKS_KEY)[movie.id] || {};
+        const curNorm = subNormName(movie.subtitleName);
+        const rows = ((data && data.data) || []).map((row) => {
+          const a = row.attributes || {};
+          const f = (a.files && a.files[0]) || {};
+          if (!f.file_id) return null;
+          const release = a.release || f.file_name || 'Unnamed release';
+          const fileName = f.file_name || '';
+          return {
+            fileId: f.file_id,
+            release,
+            fileName,
+            downloads: Number(a.download_count) || 0,
+            uploader: (a.uploader && a.uploader.name) || '',
+            trusted: Boolean(a.from_trusted),
+            hi: Boolean(a.hearing_impaired),
+            fps: a.fps ? Number(a.fps) : 0,
+            hashMatch: Boolean(a.moviehash_match),
+            ai: Boolean(a.ai_translated || a.machine_translated),
+            foreign: Boolean(a.foreign_parts_only),
+            nameMatch: subNameMatch(movie, release + ' ' + fileName),
+            isCurrent: (picks.fileId && picks.fileId === f.file_id) || (curNorm && fileName && subNormName(fileName) === curNorm) || false
+          };
+        }).filter(Boolean);
+        rows.sort((x, y) => (Number(y.hashMatch) - Number(x.hashMatch)) || (Number(y.nameMatch) - Number(x.nameMatch)) || (y.downloads - x.downloads));
+        return rows;
+      }
+
+      async function osDownloadSrt(fileId, settings) {
+        await osLogin(settings);
+        const dl = await osFetch(osSession.base + '/download', {
+          method: 'POST',
+          headers: osHeaders(settings.osKey, true),
+          body: JSON.stringify({ file_id: fileId, sub_format: 'srt' })
+        });
+        const data = await dl.json().catch(() => ({}));
+        if (!dl.ok) throw new Error(osHttpError(dl, data, 'Download'));
+        if (!data.link) throw new Error('OpenSubtitles did not return a download link.');
+        if (typeof data.remaining === 'number') osSession.remaining = data.remaining;
+        const fileRes = await osFetch(data.link);
+        if (!fileRes.ok) throw new Error('The subtitle file could not be downloaded (HTTP ' + fileRes.status + ').');
+        const buf = await fileRes.arrayBuffer();
+        let text;
+        try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('windows-1252').decode(buf); }
+        text = libCleanSrt(text.replace(/^\uFEFF/, ''));
+        if (libCueCount(text) < 10) throw new Error('That download did not look like a subtitle file. Try another one.');
+        return { text, remaining: osSession.remaining };
+      }
+
+      // ---- the picker dialog ----
+      const subPicker = {
+        movie: null,
+        rows: [],
+        busy: false,
+        fromPlayer: false,
+        wasPlaying: false,
+        pending: null,
+        el() { return document.getElementById('subpicker-modal'); },
+        isOpen() { const el = this.el(); return Boolean(el && el.classList.contains('open')); },
+        $(id) { return document.getElementById(id); },
+
+        open(fromPlayer) {
+          const movie = state.selectedMovie;
+          if (!movie || movie.isDemo) { showToast('Open a movie first'); return; }
+          const modal = this.el();
+          this.movie = movie;
+          this.fromPlayer = Boolean(fromPlayer) && els.playerOverlay.classList.contains('open');
+          const host = this.fromPlayer ? els.playerOverlay : document.body;
+          if (modal.parentNode !== host) host.appendChild(modal);
+          if (this.fromPlayer) {
+            this.wasPlaying = !els.videoEl.paused;
+            els.videoEl.pause();
+            subPanel.close();
+          } else {
+            this.wasPlaying = false;
+          }
+          this.pending = null;
+          this.$('subpicker-movie').textContent = movie.title + (movie.year ? ' (' + movie.year + ')' : '') + ' \u2022 current: ' + (movie.subtitleName || 'none');
+          modal.classList.add('open');
+          navEnter(modal, this.$('subpicker-close'));
+          this.search();
+        },
+
+        close() {
+          if (!this.isOpen()) return;
+          this.el().classList.remove('open');
+          document.querySelectorAll('.nav-focus').forEach((n) => n.classList.remove('nav-focus'));
+          if (this.fromPlayer && this.wasPlaying && els.playerOverlay.classList.contains('open')) els.videoEl.play().catch(() => {});
+          this.wasPlaying = false;
+          if (!this.fromPlayer && els.detailView.classList.contains('open')) {
+            try { els.detailView.querySelector('#detail-subtitle-btn').focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+          }
+        },
+
+        setStatus(text, kind) {
+          const s = this.$('subpicker-status');
+          s.textContent = text || '';
+          s.className = 'subpicker-status' + (kind ? ' is-' + kind : '');
+        },
+
+        showFooter() {
+          const hasKey = Boolean(loadSettings().osKey);
+          this.$('subpicker-settings').style.display = hasKey ? 'none' : '';
+          this.$('subpicker-save-stick').style.display = this.pending ? '' : 'none';
+        },
+
+        async search() {
+          const movie = this.movie;
+          const list = this.$('subpicker-list');
+          list.innerHTML = '';
+          this.rows = [];
+          this.pending = null;
+          const s = loadSettings();
+          this.showFooter();
+          if (!s.osKey) {
+            this.setStatus('No OpenSubtitles API key yet. Add it in Settings, or put open-subtitle.txt on the stick and press Refresh library.', 'error');
+            return;
+          }
+          if (navigator.onLine === false) {
+            this.setStatus('You are offline. Connect to the internet to look up subtitles.', 'error');
+            return;
+          }
+          this.setStatus('Searching OpenSubtitles for English subtitles…');
+          try {
+            const rows = await osSearchCandidates(movie, s);
+            if (this.movie !== movie || !this.isOpen()) return;
+            this.rows = rows;
+            this.renderRows();
+          } catch (e) {
+            if (this.movie !== movie) return;
+            this.setStatus(e && e.message ? e.message : 'Search failed.', 'error');
+          }
+        },
+
+        renderRows() {
+          const list = this.$('subpicker-list');
+          list.innerHTML = '';
+          if (!this.rows.length) {
+            this.setStatus('OpenSubtitles has no English subtitle for this title.', 'error');
+            return;
+          }
+          const matches = this.rows.filter((r) => r.nameMatch || r.hashMatch).length;
+          this.setStatus(this.rows.length + ' English subtitles. ' + (matches ? matches + ' match your video file (green).' : 'Your file name gave no release to match.') + (osSession.remaining !== null ? ' ' + osSession.remaining + ' downloads left today.' : ''));
+          this.rows.slice(0, 50).forEach((row, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'subrow' + (row.hashMatch || row.nameMatch ? ' is-match' : '') + (row.isCurrent ? ' is-current' : '');
+            b.setAttribute('role', 'option');
+            b.setAttribute('data-file-id', String(row.fileId));
+            const title = document.createElement('span');
+            title.className = 'subrow-title';
+            title.textContent = row.release;
+            const badges = document.createElement('span');
+            badges.className = 'subrow-badges';
+            const addBadge = (text, cls) => { const s = document.createElement('span'); s.className = 'subbadge ' + cls; s.textContent = text; badges.appendChild(s); };
+            if (row.isCurrent) addBadge('Current', 'b-current');
+            if (row.hashMatch) addBadge('Exact file', 'b-match');
+            else if (row.nameMatch) addBadge('Matches file name', 'b-match');
+            if (row.trusted) addBadge('Trusted', 'b-trusted');
+            if (row.hi) addBadge('HI', 'b-hi');
+            if (row.ai) addBadge('Machine', 'b-warn');
+            if (row.foreign) addBadge('Foreign parts only', 'b-warn');
+            const meta = document.createElement('span');
+            meta.className = 'subrow-meta';
+            const bits = [row.downloads.toLocaleString('en-US') + ' downloads'];
+            if (row.fps) bits.push(row.fps + ' fps');
+            if (row.uploader) bits.push('by ' + row.uploader);
+            bits.forEach((t) => { const s = document.createElement('span'); s.textContent = t; meta.appendChild(s); });
+            b.append(title, badges, meta);
+            b.addEventListener('click', () => this.choose(row, b));
+            list.appendChild(b);
+            if (i === 0) navSetFocus(b);
+          });
+        },
+
+        async choose(row, btn) {
+          if (this.busy) return;
+          const movie = this.movie;
+          this.busy = true;
+          // Write access has to be asked for inside this click, before any other await.
+          let canWrite = Boolean(stick.handle && stick.writable);
+          if (stick.handle && !canWrite) {
+            try { canWrite = await requestStickPermission(stick.handle, true); } catch (e) { canWrite = false; }
+            if (canWrite) { stick.readable = true; stick.writable = true; updateReconnectButton(); }
+          }
+          const list = this.$('subpicker-list');
+          list.classList.add('is-busy');
+          if (btn) btn.classList.add('is-loading');
+          this.setStatus('Downloading ' + row.release + '…');
+          let dl;
+          try {
+            dl = await osDownloadSrt(row.fileId, loadSettings());
+          } catch (e) {
+            this.setStatus(e && e.message ? e.message : 'Download failed.', 'error');
+            list.classList.remove('is-busy');
+            if (btn) btn.classList.remove('is-loading');
+            this.busy = false;
+            return;
+          }
+          list.classList.remove('is-busy');
+          if (btn) btn.classList.remove('is-loading');
+          await this.finish(movie, row, dl.text, canWrite);
+          this.busy = false;
+        },
+
+        async finish(movie, row, text, canWrite) {
+          let saved = { ok: false, reason: 'no-stick' };
+          if (canWrite) saved = await subWriteToStick(movie, text);
+          movie.subtitleText = text;
+          if (!saved.ok) movie.subtitleName = row.fileName || 'OpenSubtitles ' + row.fileId + '.srt';
+          const picks = subJsonGet(SUB_PICKS_KEY);
+          picks[movie.id] = { fileId: row.fileId, release: row.release };
+          subJsonSet(SUB_PICKS_KEY, picks);
+          const offs = subJsonGet(SUB_OFFSETS_KEY);
+          delete offs[movie.id];
+          subJsonSet(SUB_OFFSETS_KEY, offs);
+          // New timing is unrelated to the old nudge, so start from 0 and keep the playback position.
+          if (els.playerOverlay.classList.contains('open') && state.selectedMovie === movie) {
+            const at = els.videoEl.currentTime;
+            subSync.movie = movie;
+            subSync.replaceTrack(srtToWebVtt(text), text, movie.subtitleName);
+            if (Math.abs(els.videoEl.currentTime - at) > 0.5) els.videoEl.currentTime = at;
+          }
+          if (els.detailView.classList.contains('open')) renderDetailView(movie);
+          this.rows.forEach((r) => { r.isCurrent = r.fileId === row.fileId; });
+          if (saved.ok) {
+            this.pending = null;
+            this.renderRows();
+            this.setStatus('Saved as ' + saved.name + (saved.backup ? '. The old file is kept as ' + saved.backup + '.' : '.') + (saved.catalogOk ? '' : ' Press Refresh library to list it in catalog.js.'), 'ok');
+            subNotify('Subtitle replaced: ' + row.release);
+            this.showFooter();
+            setTimeout(() => this.close(), 900);
+          } else {
+            this.pending = { movieId: movie.id, text, row };
+            this.renderRows();
+            const why = canWrite ? subWriteFailText(saved) : (stick.handle ? 'No write access to the stick right now.' : 'The stick folder is not connected.');
+            this.setStatus('Loaded for this session only. ' + why + ' Choose "Save to stick" to keep it.', 'warn');
+            this.showFooter();
+            subNotify('Subtitle loaded for this session only');
+          }
+        },
+
+        // Save the session-only subtitle to the stick; asks for the stick folder when there is none.
+        async saveToStick() {
+          const p = this.pending;
+          if (!p) return;
+          const movie = state.movies.find((m) => m.id === p.movieId) || this.movie;
+          if (!stick.handle || !stick.writable) {
+            if (stick.handle) {
+              let ok = false;
+              try { ok = await requestStickPermission(stick.handle, true); } catch (e) { ok = false; }
+              if (ok) { stick.readable = true; stick.writable = true; }
+            }
+            if (!stick.handle || !stick.writable) {
+              if (!fsAccessSupported()) { this.setStatus('This browser cannot write to the stick. Open Popcorn from a Chrome that supports folder access.', 'error'); return; }
+              try {
+                const h = await window.showDirectoryPicker({ mode: 'readwrite' });
+                stick.handle = h;
+                stick.readable = true;
+                stick.writable = true;
+                try { await idbSet('stickRoot', h); } catch (e) { /* remembering is optional */ }
+                updateReconnectButton();
+              } catch (e) {
+                this.setStatus(e && e.name === 'AbortError' ? 'No folder chosen. The subtitle stays session-only.' : 'Could not open the folder picker: ' + (e && e.message ? e.message : e), 'warn');
+                return;
+              }
+            }
+          }
+          const saved = await subWriteToStick(movie, p.text);
+          if (!saved.ok) { this.setStatus(subWriteFailText(saved) + ' Pick the stick\u2019s top folder (the one that contains Movies).', 'error'); return; }
+          this.pending = null;
+          movie.subtitleText = p.text;
+          if (els.detailView.classList.contains('open')) renderDetailView(movie);
+          this.setStatus('Saved as ' + saved.name + (saved.backup ? '. The old file is kept as ' + saved.backup + '.' : '.'), 'ok');
+          this.showFooter();
+          subNotify('Subtitle saved to the stick');
+        }
+      };
+
+      document.getElementById('subpicker-close').addEventListener('click', () => subPicker.close());
+      document.getElementById('subpicker-retry').addEventListener('click', () => subPicker.search());
+      document.getElementById('subpicker-save-stick').addEventListener('click', () => subPicker.saveToStick());
+      document.getElementById('subpicker-settings').addEventListener('click', () => { subPicker.close(); openSettings(); });
+      document.getElementById('detail-subtitle-btn').addEventListener('click', () => subPicker.open(false));
+      document.getElementById('player-sub-btn').addEventListener('click', () => subPanel.toggle());
+      document.getElementById('subsync-close').addEventListener('click', () => subPanel.close());
+      document.getElementById('subsync-pick').addEventListener('click', () => subPicker.open(true));
+      document.getElementById('subsync-apply').addEventListener('click', () => subSync.applyToFile());
+      document.getElementById('subsync-reset').addEventListener('click', () => subSync.reset());
+      document.querySelectorAll('#subsync-panel [data-step]').forEach((b) => {
+        b.addEventListener('click', () => subSync.nudge(Number(b.getAttribute('data-step'))));
+      });
+
+      // Keyboard: G / H (or [ and ]) nudge, Shift for 1 s, R resets, S opens the panel, D picks another subtitle.
+      document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (subPicker.isOpen()) {
+          if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); subPicker.close(); }
+          return;
+        }
+        if (!els.playerOverlay.classList.contains('open')) return;
+        const ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+        if (subPanel.isOpen()) {
+          const arrow = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+          if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); subPanel.close(); return; }
+          if (arrow) { e.preventDefault(); e.stopImmediatePropagation(); navMove(arrow); return; }
+          if ((e.key === 'Enter' || e.key === ' ') && ae && ae.closest && ae.closest('#subsync-panel')) { e.stopImmediatePropagation(); return; }
+        }
+        const k = e.key;
+        let dir = 0;
+        if (k === 'g' || k === 'G' || k === '[' || k === '{') dir = -1;
+        else if (k === 'h' || k === 'H' || k === ']' || k === '}') dir = 1;
+        if (dir) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          showPlayerControlsTemporarily();
+          subSync.nudge(dir * (e.shiftKey ? SUB_STEP_LARGE : SUB_STEP_SMALL));
+        } else if (k === 'r' || k === 'R') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          subSync.reset();
+        } else if (k === 's' || k === 'S') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          subPanel.toggle();
+        } else if (k === 'd' || k === 'D') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          subPicker.open(true);
+        }
+      }, true);
 
       // ---- helpers mirroring getsubs ----
       const LIB_VIDEO_EXTS = ['.mp4', '.mkv', '.webm', '.m4v', '.mov'];
@@ -4837,6 +5702,8 @@ window.MOVIE_CATALOG = [
         },
         stick
       };
+      window.__usbCinema.subNameMatch = subNameMatch;
+      window.__usbCinema.shiftSubtitleText = shiftSubtitleText;
 
       function openSettings() {
         const s = loadSettings();
@@ -4984,6 +5851,7 @@ window.MOVIE_CATALOG = [
       }
 
       function gpMode() {
+        if (subPicker.isOpen()) return 'modal';
         if (els.playerOverlay.classList.contains('open')) return 'player';
         const modalIds = ['settings-modal', 'refresh-modal', 'help-modal', 'schema-modal', 'trailer-missing-modal'];
         if (modalIds.some((id) => { const m = document.getElementById(id); return m && m.classList.contains('open'); })) return 'modal';
@@ -4993,7 +5861,7 @@ window.MOVIE_CATALOG = [
       }
 
       function gpOpenModal() {
-        for (const id of ['settings-modal', 'refresh-modal', 'help-modal', 'schema-modal', 'trailer-missing-modal']) {
+        for (const id of ['subpicker-modal', 'settings-modal', 'refresh-modal', 'help-modal', 'schema-modal', 'trailer-missing-modal']) {
           const m = document.getElementById(id);
           if (m && m.classList.contains('open')) return m;
         }
@@ -5051,14 +5919,33 @@ window.MOVIE_CATALOG = [
           }
           if (b || start) {
             const m = gpOpenModal();
-            if (m && m.id !== 'refresh-modal') m.classList.remove('open');
+            if (m && m.id === 'subpicker-modal') subPicker.close();
+            else if (m && m.id !== 'refresh-modal') m.classList.remove('open');
             else if (m && !refreshRunning) m.classList.remove('open');
           }
-          if (view) { const m = gpOpenModal(); if (m) m.classList.remove('open'); }
+          if (view) { const m = gpOpenModal(); if (m && m.id === 'subpicker-modal') subPicker.close(); else if (m) m.classList.remove('open'); }
           return;
         }
 
         if (mode === 'player') {
+          // Subtitle sync: LB / RB nudge 0.25 s, right stick left / right nudges 1 s, pressing it resets, View opens the panel.
+          if (lb) subSync.nudge(-SUB_STEP_SMALL);
+          if (rb) subSync.nudge(SUB_STEP_SMALL);
+          const rx = ax[2] || 0;
+          if (gpRightStick(rx < -dz, 'rleft', now)) subSync.nudge(-SUB_STEP_LARGE);
+          if (gpRightStick(rx > dz, 'rright', now)) subSync.nudge(SUB_STEP_LARGE);
+          if (gpEdge('r3', gpPressed(pad, 11))) subSync.reset();
+          if (view) subPanel.toggle();
+          if (subPanel.isOpen()) {
+            if (dirFire) navMove(dir);
+            if (a) {
+              const cur = navCurrent(subPanel.el(), navItems(subPanel.el()));
+              if (cur) cur.click();
+            }
+            if (b) subPanel.close();
+            if (start) gpTogglePlay();
+            return;
+          }
           if (a || start) gpTogglePlay();
           if (b) closePlayer();
           if (y) { toggleSubtitles(); gpOsd(els.playerCcBtn.textContent); }
@@ -5146,17 +6033,16 @@ window.MOVIE_CATALOG = [
       }
 
       function gpFocusables() {
+        if (typeof moreMenu !== 'undefined' && moreMenu.isOpen()) {
+          const menuItems = moreMenu.items();
+          return { controls: menuItems, cards: [], all: menuItems };
+        }
         const controls = [
-          ...Array.from(els.tabBtns),
           els.searchInput,
-          document.getElementById('refresh-library-btn'),
           document.getElementById('reconnect-stick-btn'),
-          els.scanUsbBtn,
-          els.scanPostersBtn,
-          els.selectFilesBtn,
-          document.getElementById('open-settings-btn'),
-          els.clearLibraryBtn,
-          els.openSchemaBtn
+          document.getElementById('refresh-library-btn'),
+          document.getElementById('more-menu-btn'),
+          ...Array.from(els.tabBtns)
         ].filter((el) => el && el.offsetParent !== null);
         const cards = Array.from(els.posterGrid.querySelectorAll('.poster-card'));
         return { controls, cards, all: controls.concat(cards) };
@@ -5190,6 +6076,7 @@ window.MOVIE_CATALOG = [
         if (trailerOpen()) return document.getElementById('trailer-modal');
         const modal = gpOpenModal();
         if (modal) return modal;
+        if (els.playerOverlay.classList.contains('open') && subPanel.isOpen()) return subPanel.el();
         if (els.detailView.classList.contains('open')) return els.detailView;
         return null;
       }
@@ -5302,6 +6189,7 @@ window.MOVIE_CATALOG = [
       }
 
       function gpBack() {
+        if (moreMenu.isOpen()) { moreMenu.close(true); return; }
         if (document.activeElement === els.searchInput || GP.focusEl === els.searchInput) {
           if (els.searchInput.value) {
             els.searchInput.value = '';

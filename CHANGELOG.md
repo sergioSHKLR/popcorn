@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.0.5 — 2026-12-15
+
+- Subtitle sync nudge during playback. The subtitles can be moved earlier or later while the movie plays, in steps of 0.25 s or 1 s.
+  - Keyboard: **G** (or **[**) moves them earlier, **H** (or **]**) later, 0.25 s per press. Hold **Shift** for 1 s steps. **R** resets. **S** opens the timing panel.
+  - Controller: **LB** earlier and **RB** later by 0.25 s, right stick left or right by 1 s, pressing the right stick resets, and **View** opens the timing panel.
+  - An on-screen message shows the result, for example "Subtitles +1.25 s (later)". The offset is saved per movie in this browser and applied again the next time the movie plays.
+  - The timing panel is docked at the top right of the player and has Earlier/Later buttons, Reset, **Save timing into the .srt** and **Different subtitle…**. The video stays visible while nudging.
+  - **Save timing into the .srt** rewrites the movie's subtitle file on the stick with the offset built in and keeps the old file as a backup next to it (a name ending in .srt.bak, then .bak.2, and so on). It needs write access to the stick.
+  - The help page and the controller map list the new keys and buttons. LB and RB had no function during playback before, so nothing moved.
+- Different subtitle picker, opened with **Different subtitle** on the details page, or with **D** or the timing panel in the player. It searches OpenSubtitles for English subtitles by the movie's TMDb id, or by title and year, and uses the key from Settings or the OpenSubtitles key file on the stick.
+  - Each row shows the release name, download count, uploader, Trusted and HI flags and fps. Rows are highlighted when OpenSubtitles matched the video file exactly (movie hash) or the release name matches the video file name. The subtitle in use is marked **Current**.
+  - Picking a row downloads it, replaces the movie's subtitle file on the stick (the old file is kept as a backup ending in .srt.bak), and reloads the track at once, keeping the playback position. If the movie had no subtitle file, a new one named after the video with .en.srt is created and catalog.js is updated.
+  - Without write access to the stick the subtitle is loaded for this session only, and **Save to stick** offers to save it after the stick folder is chosen.
+  - The list can be used with the controller. Missing key, offline, network failure, rejected key (401), download limit (406), rate limit (429) and server errors each show a clear message in the picker.
+- Top bar redesigned into one clean row: the Popcorn wordmark in Martian Mono (condensed) with the white-on-red popcorn icon and a small version tag on the left, search in the middle, and a compact cluster on the right with a small online/offline icon, the Refresh button and a **More** menu (three dots). The More menu holds the folder picks, Settings, Help and controller map, catalog.js Format, Install app and Clear Library. The All / Unwatched / Resume filters are chips on their own row below. Buttons share one height, there is no wrapping at tablet widths, and the More menu can be used with the keyboard and the controller. Enter on a top bar control no longer also opens a movie.
+- The wordmark font is a small embedded subset of Martian Mono (SIL Open Font License 1.1), so the brand font works offline and from the stick.
+
 ## v1.0.4 — 2026-12-15
 
 - The library now opens on the Unwatched filter on first load and after every reload. The app does not remember the last filter picked, so Unwatched is always the starting filter. The Unwatched tab is highlighted at start, and LB/RB on the controller move on from it.
