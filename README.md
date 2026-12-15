@@ -1,8 +1,8 @@
-# USB Cinema
+# Popcorn
 
-Current version: **v1.0.2** (see [CHANGELOG.md](CHANGELOG.md)). The version is defined once as `APP_VERSION` in `index.html`, and `SW_VERSION` in `sw.js` must match it. It is bumped with every push.
+Current version: **v1.0.3** (see [CHANGELOG.md](CHANGELOG.md)). The version is defined once as `APP_VERSION` in `index.html`, and `SW_VERSION` in `sw.js` must match it. It is bumped with every push.
 
-USB Cinema is a single-page offline movie player. Copy this repository to a USB stick and open `index.html` directly from the stick (`file://`). No server and no network are needed to browse and play.
+Popcorn is a single-page offline movie player. Copy this repository to a USB stick and open `index.html` directly from the stick (`file://`). No server and no network are needed to browse and play.
 
 ## Stick layout
 
@@ -141,3 +141,7 @@ On the details page and in dialogs, arrow keys, the D-pad and the left stick mov
 ## Install as an app (PWA)
 
 Over `http://` or `https://` (for example GitHub Pages), the app can be installed. `manifest.webmanifest` and `sw.js` are included, and the service worker caches only the app shell (`index.html`, icons, manifest, favicon), never movies, posters, subtitles or `catalog.js`. `index.html` is fetched network-first so updates arrive, and a notice offers a reload when an update is ready. The service worker is not registered when `index.html` is opened from the stick as `file://`.
+
+## Credits
+
+The app icon is the [Lucide](https://lucide.dev/icons/popcorn) "popcorn" icon, used under the ISC license (Copyright (c) Lucide Icons and Contributors).

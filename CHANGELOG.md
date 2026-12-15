@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.3 — 2026-12-15
+
+- Renamed the app from USB Cinema to Popcorn in the page title, header, manifest, trailer page and README. Internal storage names are unchanged, so saved progress, settings and the remembered stick carry over.
+- New icon: the Lucide "popcorn" icon as a white outline on the app's red (#e50914), used for the favicon, the header logo, the app icons (192, 512, maskable) and the Apple touch icon.
+
 ## v1.0.2 — 2026-12-14
 
 - API keys from the stick: the app reads `tmdb.txt` and `open-subtitle.txt` (and name variants) from the stick's top folder, in several formats (bare key, `NAME=value`, labeled lines, JSON). Found keys fill empty Settings fields or fields previously filled from the stick, never keys typed by hand. Settings shows masked "from stick" badges. OpenSubtitles keys turn on subtitle download unless it was switched off by hand. Keys are never logged or written to `catalog.js`. Key file names added to `.gitignore`.
