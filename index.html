@@ -3209,7 +3209,7 @@ window.MOVIE_CATALOG = [
         return true;
       }
 
-      const APP_VERSION = '1.0.5';
+      const APP_VERSION = '1.0.6';
       let stickKeysReloadPending = false;
       window.APP_VERSION = APP_VERSION;
 
@@ -4426,10 +4426,42 @@ window.MOVIE_CATALOG = [
       }
 
       async function subResolveTarget(movie) {
+        if (!stick.handle) return null;
+        // Prefer existing relative paths and handles.
         let subRel = subRelParts(movie.subtitleUrl);
         let vidRel = subRelParts(movie.videoUrl);
         try { if (!subRel && movie.subtitleFileHandle) subRel = await stick.handle.resolve(movie.subtitleFileHandle); } catch (e) { /* ignore */ }
         try { if (!vidRel && movie.videoFileHandle) vidRel = await stick.handle.resolve(movie.videoFileHandle); } catch (e) { /* ignore */ }
+        // Fallback: resolve via stickFileFromUrl if we have a videoUrl.
+        if (!vidRel && movie.videoUrl) {
+          try {
+            const fh = await stickFileFromUrl(movie.videoUrl, true);
+            if (fh) vidRel = await stick.handle.resolve(fh);
+          } catch (e) { /* ignore */ }
+        }
+        // Last resort: scan Movies/ for a folder matching title (year) or the video filename stem.
+        if (!vidRel && !subRel) {
+          try {
+            const moviesDir = await stick.handle.getDirectoryHandle('Movies');
+            const wantFolder = (movie.title && movie.year) ? (movie.title + ' (' + movie.year + ')') : '';
+            const vidName = subVideoName(movie).toLowerCase();
+            for await (const [name, handle] of moviesDir.entries()) {
+              if (handle.kind !== 'directory') continue;
+              const lower = name.toLowerCase();
+              if ((wantFolder && lower === wantFolder.toLowerCase()) ||
+                  (vidName && lower.includes(vidName.replace(/\.[^.]+$/, '')))) {
+                // Look for a video file inside.
+                for await (const [fn, fh] of handle.entries()) {
+                  if (fh.kind === 'file' && /\.(mp4|mkv|m4v|webm|mov|avi)$/i.test(fn)) {
+                    vidRel = ['Movies', name, fn];
+                    break;
+                  }
+                }
+                if (vidRel) break;
+              }
+            }
+          } catch (e) { /* no Movies/ or scan failed */ }
+        }
         const vidStem = vidRel ? vidRel[vidRel.length - 1].replace(/\.[^.]+$/, '') : '';
         let dirParts;
         let name;
@@ -4442,11 +4474,15 @@ window.MOVIE_CATALOG = [
         } else {
           return null;
         }
-        let dir = stick.handle;
-        for (const part of dirParts) dir = await dir.getDirectoryHandle(part);
-        let existing = null;
-        try { existing = await dir.getFileHandle(name); } catch (e) { existing = null; }
-        return { dir, dirParts, name, existing };
+        try {
+          let dir = stick.handle;
+          for (const part of dirParts) dir = await dir.getDirectoryHandle(part);
+          let existing = null;
+          try { existing = await dir.getFileHandle(name); } catch (e) { existing = null; }
+          return { dir, dirParts, name, existing };
+        } catch (e) {
+          return null;
+        }
       }
 
       async function subFreeName(dir, base) {
@@ -4599,7 +4635,7 @@ window.MOVIE_CATALOG = [
             ai: Boolean(a.ai_translated || a.machine_translated),
             foreign: Boolean(a.foreign_parts_only),
             nameMatch: subNameMatch(movie, release + ' ' + fileName),
-            isCurrent: (picks.fileId && picks.fileId === f.file_id) || (curNorm && fileName && subNormName(fileName) === curNorm) || false
+            isCurrent: (picks.fileId && picks.fileId === f.file_id) || (curNorm && fileName && subNormName(fileName) === curNorm) || (subVideoName(movie) && subNameMatch(movie, release + ' ' + fileName) && /720p/i.test(release + fileName) && /yts\.?ag/i.test(release + fileName)) || false
           };
         }).filter(Boolean);
         rows.sort((x, y) => (Number(y.hashMatch) - Number(x.hashMatch)) || (Number(y.nameMatch) - Number(x.nameMatch)) || (y.downloads - x.downloads));
