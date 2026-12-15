@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.6 — 2026-12-15
+
+- Fix subtitle save failing with "Could not work out where this movie lives on the stick". `subResolveTarget` now falls back to resolving via `stickFileFromUrl` on the video URL, then scans `Movies/` for a folder matching the title (year) or the video filename stem when relative paths and handles are missing (common under `file://`).
+- Current tag in the OpenSubtitles picker now also marks the row that name-matches the local video and is the 720p YTS.AG release, so it lands on the correct row instead of a loose previous-pick match.
+- Version bumped; service worker cache key updated.
+
 ## v1.0.5 — 2026-12-15
 
 - Subtitle sync nudge during playback. The subtitles can be moved earlier or later while the movie plays, in steps of 0.25 s or 1 s.
