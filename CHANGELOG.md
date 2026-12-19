@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.7 — 2026-12-19
+
+- "Save to stick" in the Different subtitle picker (and "Save timing into the .srt") now works when the remembered folder is the Movies folder or the movie's own folder, not only the stick's top folder. Popcorn tries the movie's path and each shorter ending of it, and only accepts a shorter match when that folder actually holds the movie. If the paths are missing, it searches the granted folder for the subtitle file, the video file, or the movie folder named title (year). Absolute file:// paths in catalog.js are understood too.
+- The Current tag in the picker follows the subtitle file that is actually on the stick. A remembered earlier pick no longer marks a different row, and when the current subtitle can't be matched to a row, no row is marked Current. The v1.0.6 rule that singled out the 720p YTS.AG release is removed.
+
 ## v1.0.6 — 2026-12-15
 
 - Fix subtitle save failing with "Could not work out where this movie lives on the stick". `subResolveTarget` now falls back to resolving via `stickFileFromUrl` on the video URL, then scans `Movies/` for a folder matching the title (year) or the video filename stem when relative paths and handles are missing (common under `file://`).

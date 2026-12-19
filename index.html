@@ -3209,7 +3209,7 @@ window.MOVIE_CATALOG = [
         return true;
       }
 
-      const APP_VERSION = '1.0.6';
+      const APP_VERSION = '1.0.7';
       let stickKeysReloadPending = false;
       window.APP_VERSION = APP_VERSION;
 
@@ -4427,62 +4427,118 @@ window.MOVIE_CATALOG = [
 
       async function subResolveTarget(movie) {
         if (!stick.handle) return null;
-        // Prefer existing relative paths and handles.
-        let subRel = subRelParts(movie.subtitleUrl);
-        let vidRel = subRelParts(movie.videoUrl);
+        // Paths may be relative or absolute file:// URLs; blob:/data:/http(s) carry no folder info.
+        const pathParts = (url) => {
+          if (!url || /^(blob:|data:|https?:)/i.test(url)) return null;
+          let v = safeDecode(String(url).split(/[?#]/)[0]).replace(/\\/g, '/');
+          v = v.replace(/^file:\/*/i, '/').replace(/^\.\//, '');
+          const parts = v.split('/').filter((p) => p && p !== '.');
+          return parts.length && !parts.includes('..') ? parts : null;
+        };
+        let subRel = pathParts(movie.subtitleUrl);
+        if (subRel && !/\.(srt|vtt)$/i.test(subRel[subRel.length - 1])) subRel = null;
+        let vidRel = pathParts(movie.videoUrl);
+        if (!vidRel) {
+          const idRel = pathParts(movie.id);
+          if (idRel && /\.(mp4|mkv|m4v|webm|mov|avi)$/i.test(idRel[idRel.length - 1])) vidRel = idRel;
+        }
         try { if (!subRel && movie.subtitleFileHandle) subRel = await stick.handle.resolve(movie.subtitleFileHandle); } catch (e) { /* ignore */ }
         try { if (!vidRel && movie.videoFileHandle) vidRel = await stick.handle.resolve(movie.videoFileHandle); } catch (e) { /* ignore */ }
-        // Fallback: resolve via stickFileFromUrl if we have a videoUrl.
-        if (!vidRel && movie.videoUrl) {
+
+        const videoExt = /\.(mp4|mkv|m4v|webm|mov|avi)$/i;
+        const hasVideoIn = async (dir) => {
+          try { for await (const [fn, h] of dir.entries()) if (h.kind === 'file' && videoExt.test(fn)) return true; } catch (e) { /* ignore */ }
+          return false;
+        };
+        const walkTo = async (parts) => {
           try {
-            const fh = await stickFileFromUrl(movie.videoUrl, true);
-            if (fh) vidRel = await stick.handle.resolve(fh);
-          } catch (e) { /* ignore */ }
+            let dir = stick.handle;
+            for (const part of parts) dir = await dir.getDirectoryHandle(part);
+            return dir;
+          } catch (e) { return null; }
+        };
+        const fileIn = async (dir, fname) => {
+          try { return await dir.getFileHandle(fname); } catch (e) { return null; }
+        };
+        // The granted folder can be the stick root, the Movies folder, or the movie folder itself.
+        // Try the full path and each shorter suffix; a shortened path only counts when that folder holds the movie.
+        const locate = async (fileParts) => {
+          const dirs = fileParts.slice(0, -1);
+          const fname = fileParts[fileParts.length - 1];
+          for (let i = 0; i <= dirs.length; i++) {
+            const suffix = dirs.slice(i);
+            const dir = await walkTo(suffix);
+            if (!dir) continue;
+            const existing = await fileIn(dir, fname);
+            if (existing) return { dir, dirParts: suffix, existing };
+            if (i === 0 && suffix.length > 0) return { dir, dirParts: suffix, existing: null };
+            if (await hasVideoIn(dir)) return { dir, dirParts: suffix, existing: null };
+            if (suffix.length && suffix[suffix.length - 1].toLowerCase() === 'subs') {
+              const parent = await walkTo(suffix.slice(0, -1));
+              if (parent && await hasVideoIn(parent)) return { dir, dirParts: suffix, existing: null };
+            }
+          }
+          return null;
+        };
+
+        let hit = null;
+        let viaSub = false;
+        if (subRel) { hit = await locate(subRel); viaSub = Boolean(hit); }
+        if (!hit && vidRel) hit = await locate(vidRel);
+        if (hit) {
+          let name;
+          if (viaSub) name = subRel[subRel.length - 1];
+          else if (subRel && hit.existing) name = subRel[subRel.length - 1];
+          else {
+            const stem = vidRel[vidRel.length - 1].replace(/\.[^.]+$/, '');
+            name = (subRel && hit.dirParts.length === subRel.length - 1) ? subRel[subRel.length - 1] : stem + '.en.srt';
+            if (subRel && !hit.existing) {
+              const same = await fileIn(hit.dir, subRel[subRel.length - 1]);
+              if (same) { name = subRel[subRel.length - 1]; hit.existing = same; }
+            }
+          }
+          const existing = hit.existing && hit.existing.name === name ? hit.existing : await fileIn(hit.dir, name);
+          return { dir: hit.dir, dirParts: hit.dirParts, name, existing };
         }
-        // Last resort: scan Movies/ for a folder matching title (year) or the video filename stem.
-        if (!vidRel && !subRel) {
+
+        // Last resort: bounded search under the granted folder for the subtitle file, the video file, or the movie folder by title (year).
+        const wantFiles = new Set();
+        if (subRel) wantFiles.add(subRel[subRel.length - 1].toLowerCase());
+        if (movie.subtitleName) wantFiles.add(String(movie.subtitleName).toLowerCase());
+        const wantVideo = vidRel ? vidRel[vidRel.length - 1].toLowerCase() : (movie.videoFile && movie.videoFile.name ? movie.videoFile.name.toLowerCase() : '');
+        const wantFolder = (movie.title && movie.year) ? (movie.title + ' (' + movie.year + ')').toLowerCase() : '';
+        const found = [];
+        const scan = async (dir, parts, depth) => {
+          if (found.length || depth > 3) return;
+          const subDirs = [];
           try {
-            const moviesDir = await stick.handle.getDirectoryHandle('Movies');
-            const wantFolder = (movie.title && movie.year) ? (movie.title + ' (' + movie.year + ')') : '';
-            const vidName = subVideoName(movie).toLowerCase();
-            for await (const [name, handle] of moviesDir.entries()) {
-              if (handle.kind !== 'directory') continue;
-              const lower = name.toLowerCase();
-              if ((wantFolder && lower === wantFolder.toLowerCase()) ||
-                  (vidName && lower.includes(vidName.replace(/\.[^.]+$/, '')))) {
-                // Look for a video file inside.
-                for await (const [fn, fh] of handle.entries()) {
-                  if (fh.kind === 'file' && /\.(mp4|mkv|m4v|webm|mov|avi)$/i.test(fn)) {
-                    vidRel = ['Movies', name, fn];
-                    break;
-                  }
-                }
-                if (vidRel) break;
+            for await (const [fn, h] of dir.entries()) {
+              if (h.kind === 'file') {
+                const l = fn.toLowerCase();
+                if (wantFiles.has(l) && /\.(srt|vtt)$/i.test(l)) { found.push({ dir, parts, file: fn, isSub: true }); return; }
+                if (wantVideo && l === wantVideo) { found.push({ dir, parts, file: fn, isSub: false }); return; }
+              } else if (h.kind === 'directory') {
+                subDirs.push([fn, h]);
               }
             }
-          } catch (e) { /* no Movies/ or scan failed */ }
-        }
-        const vidStem = vidRel ? vidRel[vidRel.length - 1].replace(/\.[^.]+$/, '') : '';
-        let dirParts;
-        let name;
-        if (subRel && /\.(srt|vtt)$/i.test(subRel[subRel.length - 1])) {
-          dirParts = subRel.slice(0, -1);
-          name = subRel[subRel.length - 1];
-        } else if (vidRel) {
-          dirParts = vidRel.slice(0, -1);
-          name = vidStem + '.en.srt';
-        } else {
-          return null;
-        }
-        try {
-          let dir = stick.handle;
-          for (const part of dirParts) dir = await dir.getDirectoryHandle(part);
-          let existing = null;
-          try { existing = await dir.getFileHandle(name); } catch (e) { existing = null; }
-          return { dir, dirParts, name, existing };
-        } catch (e) {
-          return null;
-        }
+          } catch (e) { return; }
+          for (const [fn, h] of subDirs) {
+            if (found.length) return;
+            if (wantFolder && fn.toLowerCase().startsWith(wantFolder) && await hasVideoIn(h)) {
+              let vid = '';
+              for await (const [vn, vh] of h.entries()) if (vh.kind === 'file' && videoExt.test(vn)) { vid = vn; break; }
+              found.push({ dir: h, parts: parts.concat([fn]), file: vid, isSub: false });
+              return;
+            }
+            await scan(h, parts.concat([fn]), depth + 1);
+          }
+        };
+        await scan(stick.handle, [], 0);
+        if (!found.length) return null;
+        const f = found[0];
+        if (f.isSub) return { dir: f.dir, dirParts: f.parts, name: f.file, existing: await fileIn(f.dir, f.file) };
+        const nm = (subRel ? subRel[subRel.length - 1] : '') || (f.file.replace(/\.[^.]+$/, '') + '.en.srt');
+        return { dir: f.dir, dirParts: f.parts, name: nm, existing: await fileIn(f.dir, nm) };
       }
 
       async function subFreeName(dir, base) {
@@ -4593,6 +4649,26 @@ window.MOVIE_CATALOG = [
         return overlap >= 0.7 || (rel.has(group) && overlap >= 0.5);
       }
 
+      // Mark the row that is really the subtitle on the stick. The current file name wins; a remembered
+      // OpenSubtitles pick only counts when the current file is named after the video (e.g. bbb.srt),
+      // since a pick replaces that file. Otherwise show no Current tag rather than a wrong one.
+      // Which row is really the subtitle on the stick. If the current file's name matches a row's file
+      // or release name, that row is Current. Otherwise a remembered OpenSubtitles pick counts only when
+      // the current file is named after the video (e.g. bbb.srt), since a pick replaces that file.
+      // If neither settles it, no row is marked Current rather than a wrong one.
+      function subCurrentRule(movie, picks, rows) {
+        const strip = (n) => subNormName(String(n || '').replace(/\.(srt|vtt)$/i, '').replace(/\.(en|eng)$/i, ''));
+        const actual = (movie.subtitleFile && movie.subtitleFile.name) || movie.subtitleName || '';
+        const cur = strip(actual);
+        const nameHit = (r) => Boolean(cur) && ((r.fileName && strip(r.fileName) === cur) || (r.release && strip(r.release) === cur));
+        if (rows.some(nameHit)) return nameHit;
+        if (!(picks && picks.fileId)) return () => false;
+        const vid = subNormName(subVideoName(movie).replace(/\.[^.]+$/, ''));
+        const generic = new Set([vid, vid + 'en', vid + 'eng', subNormName(movie.title || '')].filter(Boolean));
+        if (cur && !generic.has(cur)) return () => false;
+        return (r) => picks.fileId === r.fileId;
+      }
+
       function subNormName(s) {
         return String(s || '').toLowerCase().replace(/\.(srt|vtt)$/, '').replace(/[^a-z0-9]+/g, '');
       }
@@ -4616,7 +4692,7 @@ window.MOVIE_CATALOG = [
         if (!res.ok) throw new Error(osHttpError(res, data, 'Search'));
         const picks = subJsonGet(SUB_PICKS_KEY)[movie.id] || {};
         const curNorm = subNormName(movie.subtitleName);
-        const rows = ((data && data.data) || []).map((row) => {
+        const rawRows = ((data && data.data) || []).map((row) => {
           const a = row.attributes || {};
           const f = (a.files && a.files[0]) || {};
           if (!f.file_id) return null;
@@ -4635,9 +4711,11 @@ window.MOVIE_CATALOG = [
             ai: Boolean(a.ai_translated || a.machine_translated),
             foreign: Boolean(a.foreign_parts_only),
             nameMatch: subNameMatch(movie, release + ' ' + fileName),
-            isCurrent: (picks.fileId && picks.fileId === f.file_id) || (curNorm && fileName && subNormName(fileName) === curNorm) || (subVideoName(movie) && subNameMatch(movie, release + ' ' + fileName) && /720p/i.test(release + fileName) && /yts\.?ag/i.test(release + fileName)) || false
+            isCurrent: false
           };
         }).filter(Boolean);
+        const isCur = subCurrentRule(movie, picks, rawRows);
+        const rows = rawRows.map((r) => Object.assign(r, { isCurrent: Boolean(isCur(r)) }));
         rows.sort((x, y) => (Number(y.hashMatch) - Number(x.hashMatch)) || (Number(y.nameMatch) - Number(x.nameMatch)) || (y.downloads - x.downloads));
         return rows;
       }
